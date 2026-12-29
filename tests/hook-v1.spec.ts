@@ -132,6 +132,12 @@ describe('wrapV1RouteViewModels', () => {
     expect(s.seen.map(([v, name]) => [v === vm, name])).toEqual([[true, 'user-page']]);
   });
 
+  it('names a composed class without a name of its own as the tree does', () => {
+    const s = setup((context) => context);
+    s.engine.ensureViewModel({ viewModel: new UserDetail(), viewModelResource: { metadata: { elementName: 'dynamic-element' } } });
+    expect(s.seen.map(([, name]) => name)).toEqual(['user-detail']);
+  });
+
   it('reports the class name in kebab case once a promise resolves', async () => {
     const s = setup(async (context) => ({ ...context, viewModel: new UserDetail() }));
     await s.engine.ensureViewModel({ viewModel: './user-detail' });

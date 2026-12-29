@@ -342,6 +342,22 @@ describe('hook overlay', () => {
       expect(overlay.getComponentHost(getInstanceId(c))).toBe(p);
     });
 
+    it('gives the page of a layout the box of its nodes in the slots, not the one of router-view', () => {
+      const [routerView, section] = ['router-view', 'section'].map((tag) => document.createElement(tag));
+      routerView.append(section);
+      document.body.append(routerView);
+      stubRect(routerView, rect(0, 0, 800, 600));
+      const view: any = { firstChild: document.createTextNode(''), controllers: [], children: [] };
+      const page = { behavior: { elementName: 'home-page' }, container: { element: routerView }, viewModel: {}, view };
+      expect(controllerRect(page)!.width).toBe(800);
+      (section as any).auAssignedSlot = { ownerView: { children: [view] } };
+      const setStart = spyOn(Range.prototype, 'setStartBefore');
+      controllerRect(page);
+      expect(setStart).toHaveBeenCalledWith(section);
+      view.firstChild = section;
+      expect(controllerRect(page)!.width).toBe(800);
+    });
+
     it('spans the views of a v1 template controller', () => {
       const anchor = document.createComment('anchor');
       const first = document.createElement('user-card');

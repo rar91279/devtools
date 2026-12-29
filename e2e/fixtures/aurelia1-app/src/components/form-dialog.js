@@ -12,4 +12,6 @@ export class FormDialog {
     this.cardOn = true;
     ValidationRules.ensure('name').required().on(this);
   }
+
+  activate() {}
 }

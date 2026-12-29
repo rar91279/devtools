@@ -97,9 +97,11 @@ function nodeBounds(c: Controller): [Node, Node] | null {
 // Controller rect: the host element (Aurelia 1: its element container's element), else a Range over its rendered nodes (containerless)
 export function controllerRect(c: Controller): DOMRect | null {
   if (hasElementHost(c)) return c.host.getBoundingClientRect();
-  if (c.behavior && isElement(c.container?.element)) return c.container.element.getBoundingClientRect();
+  const el = c.behavior && c.container?.element;
+  // the page of a layout left its view for the slots; the element it was created on, router-view, holds the layout too
+  const bounds = !isElement(el) || c.view?.firstChild?.isConnected === false ? nodeBounds(c) : null;
+  if (isElement(el) && !bounds?.[0].isConnected) return el.getBoundingClientRect();
   const range = document.createRange();
-  const bounds = nodeBounds(c);
   const anchor = c.location ?? c.host;
   if (bounds) {
     range.setStartBefore(bounds[0]);
@@ -178,7 +180,7 @@ export function createOverlay({ getController, getStoredController = getControll
   }
 
   function rectOf(c: Controller): DOMRect | null {
-    return v1Element(c)?.getBoundingClientRect() ?? controllerRect(c);
+    return v1Hosts.get(c)?.getBoundingClientRect() ?? controllerRect(c);
   }
 
   function targetOf(c: Controller): Target | null {

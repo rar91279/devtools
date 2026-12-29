@@ -1,4 +1,5 @@
 import { componentName, v1ComponentType } from './v1';
+import { walkV1Controllers } from './tree';
 import type { RouteConfigInfo, RouteHookInfo, RouteHookName, RouteNodeInfo, RouterNavigationEvent, RouterSnapshot } from '../shared/types';
 import { isArray, isFunction, isString } from './natives';
 
@@ -67,7 +68,13 @@ const paramsOf = (instruction: any): Record<string, string> => {
   return params;
 };
 
-function routeNodes(router: Router, parentId: string, deps: Deps, sources?: V1Sources): RouteNodeInfo[] {
+// a navigation that keeps the page leaves the controller out and only names the view-model
+const routedController = (vpi: any, roots: any[]): any => {
+  const viewModel = vpi?.component?.viewModel;
+  return vpi?.controller ?? (viewModel && [...walkV1Controllers(roots)].find(({ controller }) => controller.viewModel === viewModel)?.controller);
+};
+
+function routeNodes(router: Router, parentId: string, roots: any[], deps: Deps, sources?: V1Sources): RouteNodeInfo[] {
   const instruction = router.currentInstruction;
   return (router.routes as any[]).map((cfg) => {
     const path = String(cfg.route ?? '');
@@ -89,13 +96,14 @@ function routeNodes(router: Router, parentId: string, deps: Deps, sources?: V1So
       title: isString(cfg.title) ? cfg.title : null,
       active,
       // A component with configureRouter gets a child router on its viewport instruction
-      children: active ? Object.values(instruction.viewPortInstructions ?? {}).flatMap((vpi: any) => (isV1Router(vpi?.childRouter) ? routeNodes(vpi.childRouter, id, deps, sources) : [])) : [],
+      children: active ? Object.values(instruction.viewPortInstructions ?? {}).flatMap((vpi: any) => (isV1Router(vpi?.childRouter) ? routeNodes(vpi.childRouter, id, roots, deps, sources) : [])) : [],
       config: configInfo(cfg),
       lazy: false,
       hooks: slots && slots.map((slot) => slot.info),
     };
-    // aurelia-router sets the viewport controller once the routed component exists
-    if (vpi?.controller) node.componentId = deps.getInstanceId(vpi.controller);
+    // none while the routed component does not exist yet
+    const controller = routedController(vpi, roots);
+    if (controller) node.componentId = deps.getInstanceId(controller);
     return node;
   });
 }
@@ -130,7 +138,7 @@ export function buildV1Snapshot(router: Router, roots: any[], deps: Deps, source
       data: {},
       title: isString(router.title) ? router.title : null,
       active: true,
-      children: routeNodes(router, '/', deps, sources),
+      children: routeNodes(router, '/', roots, deps, sources),
       config: configInfo({}),
       lazy: false,
       hooks: steps.map((slot) => slot.info),
@@ -195,8 +203,9 @@ export function v1RoutedComponents(root: any, instruction: any): Array<{ name: s
   const out = root ? [{ name: componentName(root), controller: root }] : [];
   for (let current = instruction; current; ) {
     const viewPort: any = Object.values(current.viewPortInstructions ?? {})[0];
-    if (!viewPort?.controller) break;
-    out.push({ name: componentName(viewPort.controller), controller: viewPort.controller });
+    const controller = routedController(viewPort, [root]);
+    if (!controller) break;
+    out.push({ name: componentName(controller), controller });
     current = viewPort.childNavigationInstruction;
   }
   return out;

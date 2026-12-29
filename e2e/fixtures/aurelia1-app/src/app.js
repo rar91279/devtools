@@ -97,7 +97,8 @@ export class App {
       { route: 'old-users', redirect: 'users/1' },
       ...(leakOn ? [{ route: 'leaky', name: 'leaky-page', moduleId: PLATFORM.moduleName('pages/leaky-page'), title: 'Leaky page' }] : []),
       ...(collectionsOn ? [{ route: 'collections', name: 'collections', moduleId: PLATFORM.moduleName('pages/collections-page'), title: 'Collections' }] : []),
-      ...(layoutOn ? [{ route: 'framed', name: 'framed', moduleId: PLATFORM.moduleName('pages/framed-page'), layoutViewModel: PLATFORM.moduleName('pages/shell-layout'), title: 'Framed' }] : []),
+      // both routes show the same page, so the router keeps it between them
+      ...(layoutOn ? ['framed', 'framed-again'].map((route) => ({ route, name: route, moduleId: PLATFORM.moduleName('pages/framed-page'), layoutViewModel: PLATFORM.moduleName('pages/shell-layout'), title: 'Framed' })) : []),
       ...(pluginOn ? [{ route: 'plugin-demo', name: 'plugin-demo', moduleId: PLATFORM.moduleName('pages/plugin-demo'), title: 'Plugins demo' }] : []),
     ]);
     this.router = router;

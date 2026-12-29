@@ -851,18 +851,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
               // Get v1 custom attributes
               const tagName = element.tagName?.toLowerCase();
               Object.keys(auV1).forEach(key => {
-                const controller = auV1[key];
-                // Check for custom attribute controllers (they have behavior and viewModel)
-                if (key !== 'controller' && key !== tagName && controller) {
-                  // Look for behavior with attributeName or properties
-                  if (controller.behavior && (controller.behavior.attributeName || controller.behavior.properties)) {
-                    customAttributes.push(controller);
-                  }
-                  // Also check for viewModels without behavior (edge case)
-                  else if (controller.viewModel && typeof controller.viewModel === 'object') {
-                    customAttributes.push(controller);
-                  }
-                }
+                if (key !== 'controller' && key !== tagName && (auV1[key]?.behavior || auV1[key]?.viewModel)) customAttributes.push(auV1[key]);
               });
             }
           }

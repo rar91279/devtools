@@ -2,7 +2,7 @@ import path from 'path';
 import type { Page } from '@playwright/test';
 import { test, expect } from '../helpers/extension-fixture';
 import { injectHook, waitForAureliaDetection } from '../helpers/extension-utils';
-import type { ComponentNode, ComponentTreeSnapshot, LeakReport, MemoryCounts, MessagingSnapshot, ResourceList, ValidationSnapshot } from '../../src/shared/types';
+import type { ComponentNode, ComponentTreeSnapshot, LeakReport, MemoryCounts, MessagingSnapshot, ProfileSnapshotV3, ResourceList, RouterSnapshot, ValidationSnapshot } from '../../src/shared/types';
 
 // Aurelia 1 apps that use a router layout, register the event aggregator twice, or keep components in a dialog (?layout of e2e/fixtures/aurelia1-app)
 
@@ -117,6 +117,37 @@ test.describe('Aurelia 1: router layout, two event aggregators and dialogs', () 
     await page.locator('.form-dialog-close').click();
     await expect(page.locator('.form-dialog-name')).toHaveCount(0);
     expect([await pick('.framed-heading'), await pick('.shell-title')]).toEqual(['framed-page', 'shell-layout']);
+  });
+
+  test('the route keeps its component when the router keeps the page', async ({ context }) => {
+    const page = await context.newPage();
+    await open(page);
+    const id = (await find(page, 'framed-page'))!.componentId;
+    await page.evaluate(() => (document.querySelector('[aurelia-app]') as any ?? document.body).aurelia.root.viewModel.router.navigate('framed-again'));
+    await expect.poll(() => new URL(page.url()).pathname).toBe('/framed-again');
+    const active = async () => (await hook<RouterSnapshot>(page, 'getRouterSnapshot')).tree!.children.filter((node) => node.active).map((node) => [node.path, node.componentId]);
+    await expect.poll(active).toEqual([['framed-again', id]]);
+  });
+
+  test('the outline of a page in a layout leaves the layout out', async ({ context }) => {
+    const page = await context.newPage();
+    await open(page);
+    await hook(page, 'highlight', { componentId: (await find(page, 'framed-page'))!.componentId });
+    const box = (await page.locator('au-devtools-overlay').boundingBox())!;
+    const own = (await page.locator('.framed-page').boundingBox())!;
+    expect([Math.round(box.y), Math.round(box.height)]).toEqual([Math.round(own.y), Math.round(own.height)]);
+  });
+
+  test('the Profiler names a dialog as the tree does', async ({ context }) => {
+    const page = await context.newPage();
+    await open(page, 'layout&plugin');
+    await hook(page, 'startProfiling');
+    await page.locator('.framed-dialog').click();
+    await expect(page.locator('.form-dialog-name')).toBeVisible();
+    const profile = await hook<ProfileSnapshotV3>(page, 'stopProfiling');
+    const rows = profile.activities.flatMap((activity) => activity.spans.map((span) => `${span.name} ${span.label}`));
+    expect(rows).toContain('form-dialog activate');
+    expect(rows.filter((row) => row.startsWith('dynamic-element'))).toEqual([]);
   });
 
   test('components of an open dialog are counted, and the dialog has its own name', async ({ context }) => {

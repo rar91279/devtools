@@ -959,10 +959,11 @@ export class SidebarDebugHost {
                 }
               }
             }
-            // Check for Aurelia v1
-            if (el.au && el.au.controller) {
-              info = hook.getCustomElementInfo(el, false);
-              if (info) {
+            // Check for Aurelia v1, also for a component without a host element that rendered this one
+            if (!el.$au) {
+              const found = hook.getCustomElementInfo(el, false);
+              if (found && found.customElementInfo) {
+                info = found;
                 isBindingContext = true;
                 componentHost = el;
                 break;

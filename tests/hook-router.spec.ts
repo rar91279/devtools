@@ -1,5 +1,6 @@
 import { describe, it, expect, mock } from 'bun:test';
 import { componentRoute, findRouter, getRouteSource, getRouterSnapshot, installRouterTap, installRouterTaps, load, pageLoadNavigation, routerLoad, testRoute, type SnapshotDeps } from '@/hook/router';
+import { v1RoutedComponents } from '@/hook/router-v1';
 import { getAppRecords } from '@/hook/apps';
 import { createComponentExtras } from '@/hook/component-extras';
 import { createPatches } from '@/hook/vm-hooks';
@@ -778,6 +779,18 @@ describe('Aurelia 1 router', () => {
     expect(user.componentId).toBe('aui-7');
     expect(user.children.map((n) => n.componentId)).toEqual(['aui-8', undefined]);
     expect(tree.children.filter((n) => !n.active).map((n) => 'componentId' in n)).toEqual([false, false, false, false]);
+  });
+
+  it('finds the component of a page that the router kept by its view-model', () => {
+    const { record, deps, router } = v1RouterFixture();
+    const viewModel = {};
+    const kept: any = { behavior: { elementName: 'user-detail' }, viewModel, container: {}, view: null };
+    const root: any = { behavior: { elementName: 'app' }, viewModel: {}, container: record.container, view: { controllers: [kept] } };
+    (record.aurelia as any).root = root;
+    router.currentInstruction.viewPortInstructions.default = { strategy: 'no-change', component: { viewModel } };
+    const tree = (getRouterSnapshot([record], { ...deps, getInstanceId: (c) => (c === kept ? 'aui-7' : 'aui-1') }) as RouterSnapshot).tree!;
+    expect(tree.children[3].componentId).toBe('aui-7');
+    expect(v1RoutedComponents(root, router.currentInstruction).map(({ name }) => name)).toEqual(['app', 'user-detail']);
   });
 
   it('leaves an active route without an id while its controller does not exist yet', () => {

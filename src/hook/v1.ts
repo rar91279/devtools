@@ -198,8 +198,8 @@ const isCompositionEngine = (value: any): boolean => isFunction(value.ensureView
 const kebab = (name: string): string => name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').replace(/([A-Z])([A-Z][a-z])/g, '$1-$2').toLowerCase();
 
 /** aurelia-templating sets viewModelResource to a ResourceDescription or `{ metadata, value }`; both keep the HtmlBehaviorResource in metadata */
-export const routeViewModelName = (context: any): string =>
-  String(context?.viewModelResource?.metadata?.elementName ?? context?.viewModelResource?.elementName ?? kebab(String(context?.viewModel?.constructor?.name ?? '')));
+export const routeViewModelName = ({ viewModel, viewModelResource: resource }: any): string =>
+  componentName({ behavior: resource?.metadata ?? resource, viewModel }) || kebab(viewModel.constructor?.name ?? '');
 
 /** The router creates a routed view model through the engine and calls canActivate and activate before its controller exists */
 export function wrapV1RouteViewModels(patches: Patches, container: unknown, onViewModel: (viewModel: object, name: string) => void): void {

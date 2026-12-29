@@ -1417,6 +1417,21 @@ test.describe('Aurelia 1 in real DevTools', () => {
     sidebar.close();
   });
 
+  test('Elements pane: nodes of components without a host element, on a page in a layout', async () => {
+    const app = await openV1(context);
+    await app.goto(`${V1_URL.replace(/\/$/, '')}/framed?layout`);
+    await expect(app.locator('.framed-heading')).toBeVisible();
+    const devtools = await inspectInElements(port, '.framed-publish');
+    const sidebar = await connectSidebar(port);
+    const name = () => sidebar.eval<string>(`document.querySelector('${SIDEBAR_INSPECTOR} .component-name')?.textContent.trim()`);
+    for (const [selector, component] of [['.framed-publish', 'framed-page'], ['.shell-rename', 'shell-layout'], ['.framed-page user-card .user-name', 'user-card'], ['.framed-heading', 'framed-page']]) {
+      await inspectInElements(port, selector);
+      await expect.poll(name, { timeout: 10000 }).toBe(component);
+    }
+    devtools.close();
+    sidebar.close();
+  });
+
   const observeMeasures = (app: Page) => app.evaluate(() => {
     const w = window as any;
     w.__auPerf = [];
