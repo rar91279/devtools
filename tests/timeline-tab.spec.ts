@@ -3541,6 +3541,23 @@ describe('timeline-tab rows of a store', () => {
     await stop(true);
   });
 
+  it('Focus: Show in Timeline and the arrow keys put it on a store row', async () => {
+    const { appHost, tab, shell, stop } = await recording();
+    document.body.appendChild(appHost);
+    shell.dispatched(action(1, 'add', T0), action(2, 'tick', T0 + 1));
+    await settle();
+    const focused = async (at: number) => {
+      const id = options(appHost)[at].id;
+      for (let i = 0; i < 100 && document.activeElement?.id !== id; i++) await new Promise((resolve) => setTimeout(resolve));
+      expect(document.activeElement?.id).toBe(id);
+    };
+    tab.showRow(storeRowId(action(2, 'tick', T0 + 1)));
+    await focused(0);
+    key(options(appHost)[0], 'ArrowDown');
+    await focused(1);
+    await stop(true);
+  });
+
   it('Hidden value: shows [hidden] and does not find it', async () => {
     const { tab, shell, stop } = await recording();
     shell.dispatched(action(1, 'login', T0, { action: { type: 'login', token: 'abc' } }), action(2, '', T0 + 1, { action: { token: 'abc' } }));

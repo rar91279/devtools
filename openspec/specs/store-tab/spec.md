@@ -323,7 +323,7 @@ Actions on an earlier branch SHALL be labelled "Earlier branch: you jumped back 
 - **THEN** the older later actions carry that label
 
 ### Requirement: Show an action in the Timeline
-The selected action SHALL have a button "Show in Timeline" (`aria-label` "Show in Timeline: <action>") that opens the Timeline tab at the row of that action, or at the row nearest to its time when the Timeline holds none. Its title SHALL be "Show the event nearest to this action". For the `@init` row, and when the Timeline has no row within a second of the action, the button SHALL not be rendered. Aurelia 1 (aurelia-store) and Aurelia 2 (@aurelia/state) alike.
+The selected action SHALL have a button "Show in Timeline" (`aria-label` "Show in Timeline: <action>") that opens the Timeline tab at the row of that action, or at the row nearest to its time when the Timeline holds none. Its title SHALL be "Show this action in the Timeline, or the event nearest to it". For the `@init` row, and when the Timeline has no row within a second of the action, the button SHALL not be rendered. Aurelia 1 (aurelia-store) and Aurelia 2 (@aurelia/state) alike.
 
 #### Scenario: Action shown in the Timeline [e2e]
 - **WHEN** the Timeline is recording, the user clicks the fixture's increment button, then selects the new action in the Store and activates "Show in Timeline"

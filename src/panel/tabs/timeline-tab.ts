@@ -1631,6 +1631,6 @@ export class TimelineTab {
     this.scrollToItem(id, block);
     // scrollToItem placed a far row already; its window renders on the next task
     const options = { preventScroll: this.virtual };
-    queueTask(() => this.root?.querySelector<HTMLElement>(`#timeline-row-${id}`)?.focus(options));
+    queueTask(() => document.getElementById(`timeline-row-${id}`)?.focus(options));
   }
 }

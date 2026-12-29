@@ -1863,7 +1863,7 @@ describe('StoreTab Show in Timeline', () => {
     await settle();
     const button = showButton(root)!;
     expect(button.getAttribute('aria-label')).toBe('Show in Timeline: increment');
-    expect([button.disabled, button.title]).toEqual([false, 'Show the event nearest to this action']);
+    expect([button.disabled, button.title]).toEqual([false, 'Show this action in the Timeline, or the event nearest to it']);
     button.click();
     expect(shell.showTimelineRow.mock.calls as unknown[][]).toEqual([[`store:default:1:${rec(1, 'increment', undefined).t}`, rec(1, 'increment', undefined).t]]);
     await stop(true);
@@ -1875,7 +1875,7 @@ describe('StoreTab Show in Timeline', () => {
     expect(!!showButton(root)).toBe(false);
     (root.querySelectorAll('[role="option"]')[1] as HTMLElement).click();
     await settle();
-    expect(showButton(root)?.title).toBe('Show the event nearest to this action');
+    expect(showButton(root)?.title).toBe('Show this action in the Timeline, or the event nearest to it');
     await stop(true);
     const without = await render();
     expect(!!showButton(without.root)).toBe(false);

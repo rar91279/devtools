@@ -114,7 +114,7 @@ test.describe('Store tab in real DevTools', () => {
       await expect.poll(() => labels(panel)).toEqual([v.action, v.action, '@init']);
       await panel.eval(`(${row(0)}.click(), true)`);
       await expect.poll(() => panel.eval<number>(timelineButtons)).toBe(1);
-      expect(await panel.eval<string>(`document.querySelector('#panel-store button[aria-label^="Show in Timeline"]').title`)).toBe('Show the event nearest to this action');
+      expect(await panel.eval<string>(`document.querySelector('#panel-store button[aria-label^="Show in Timeline"]').title`)).toBe('Show this action in the Timeline, or the event nearest to it');
       panel.close();
     });
   }
