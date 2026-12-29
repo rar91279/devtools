@@ -2622,7 +2622,7 @@ Taken along because it is the same code: the recording dot of the Profiler that 
 | Dialogs of a child dialog service (`DialogService.child`) are in neither the tree nor Plugins | open | 98/1: nothing in the app's container leads to that service |
 | Unknown elements inside an Aurelia 1 dialog are not in Problems | open | 98/1 left that walk as it is; Aurelia 2 has them |
 | `hook-leaks.spec.ts` "keeps no strong reference to a tracked controller" fails about every second run beside many other specs, never alone | open | same at 1460562d; it waits for the garbage collector of bun |
-| No key opens a row of the property list: the arrow is not in the tab order and → does nothing | open | 98/6 planned on → being there; it was not, before and after |
+| No key opens a row of the property list: the arrow is not in the tab order and → does nothing | done 3f8ebaad, in round 99 (`list-keys-everywhere`) | 98/6 planned on → being there; it was not, before and after |
 | Sections read once when opened (Reactivity values, Template, Scope chain) do not follow the page by the read of the shown values | open | 98/5 covers the values the review names |
 | The forced colours of the Profiler's legend (`.wf-swatch-read`, `.wf-swatch-wait`) and of the band in the Waterfall (`.wf-band`) never take effect: normal rules of more weight, or later in the file, beat them | Done in 98/21 | 98/13 only deletes; these need a stronger or later rule. Fits 98/21 |
 | Dead rules outside bars and buttons: `overflow` of the Store's and Resources' column headers, and rules a later one of the same file repeats (`.leak-check h2`, `.store-index`, `.component-name`, `.setting-group`) | open | 98/13 names bars and buttons; 98/15 and 98/19 touch the lists and the empty texts |
@@ -2708,7 +2708,7 @@ Checked against HEAD:
 | The first frame of Dispatched from and Published from is the first one that is not Aurelia by its URL; in a bundle Aurelia's frames fold above yours | closed by 100/6 | the frames above yours fold, also one alone; the place of a warning shows only once it is known. The order of the frames stays, so nothing jumps |
 | The performance track writes "(gone) → x" when the page dropped the old object; the panel leaves the old value out | built, 101/8 | needs bytes in hook.js |
 | A component whose only `& validate` binding stands in an `if` or `repeat` and whose view-model holds no controller has no Validation section | open | the template read lists the component's own bindings only; found while building 99/17 |
-| Agents get "Most time in" and "Slowest step" as lines | open | hook-agents.js has 5 bytes left; `aurelia_profiler` with `component` lists the steps of one startup |
+| Agents get "Most time in" and "Slowest step" as lines | picked, 102/12, without the slowest step | hook-agents.js has 5 bytes left; `aurelia_profiler` with `component` lists the steps of one startup |
 | Agents get "still waiting at Stop" on a slowest row that had not finished | open | hook-agents.js has 6 bytes left; the time of the activity is right there since 99/4 |
 | Agents still read "layer" in the notes of `aurelia_timeline` and `aurelia_issues` | ruled out | it is the name of the parameter they pass |
 | Agents get the place in the generated file | open | the page has no source map; 99/2 writes it down |
@@ -2801,7 +2801,7 @@ The flaky `messaging-panel.spec.ts:68`: no fault of the panel. The log of the ru
 
 | Finding | Decision | Reason |
 |---|---|---|
-| Agents get the method behind "Most time in", store actions in `aurelia_timeline`, and the value of a validation error | open | `hook-agents.js` has 13 bytes left; the actions need hook bytes. They read actions with the store tool |
+| Agents get the method behind "Most time in", store actions in `aurelia_timeline`, and the value of a validation error | picked in part, 102/12: the component behind "Most time in" and the value of an error; the method and the store actions stay open | `hook-agents.js` has 13 bytes left; the actions need hook bytes. They read actions with the store tool |
 | The Value of a validation error is empty for an `@observable` property on Aurelia 1, and on Aurelia 2 when `@observable` stands on the class | built, 101/13 | read from what Aurelia stores; on a field of Aurelia 2 such an error even broke the whole tab |
 | The Vite dev server as editor on another address (`https`, an address in the network, `*.localhost`) | open | the manifest allows only `http://localhost` and `http://127.0.0.1`; without a permission the answer cannot be read. JetBrains IDEs stay the default there |
 | An app served below a path like `/aurelia-app/src/` counts as framework code in stacks | open | the path looks like the one of an Aurelia package outside `node_modules`; telling them apart needs a list of package names in `hook.js`. The webpack form `webpack://aurelia-app/src/` is app code |
@@ -2832,16 +2832,16 @@ Three notes from a real Aurelia 1 app. The faults are fixed; these points stay.
 | Finding | State | Note |
 |---|---|---|
 | Components in the default content of an Aurelia 1 `<slot>` are missing from the tree | built, 101/5 | below the component with the slot; a slot that hands its content on to another component never shows its own default, so that is left out |
-| Reactivity, the Template section and "Its bindings" leave out the texts, attributes and events bound in the default content of an Aurelia 1 `<slot>` | open | found in 101/5; these read the bindings of the component's own view and of `if` and `repeat` only. Cost not measured |
+| Reactivity, the Template section and "Its bindings" leave out the texts, attributes and events bound in the default content of an Aurelia 1 `<slot>` | picked, 102/8 | found in 101/5; these read the bindings of the component's own view and of `if` and `repeat` only. Cost not measured |
 | The leak check probably reports what an open Aurelia 2 dialog keeps in a cached `if` | built, 101/12 | reproduced in a unit test; +24 bytes in `hook.js` |
 | With `view-cache` on a layout the page shown before can be a second row | built, 101/6 | Aurelia keeps its view among the children of the layout; only the page that is shown is listed |
 | Content that a cached Aurelia 1 layout keeps from an earlier page | open | found in 101/6: Aurelia leaves the old nodes in the slot, visible but unbound. Picking one gives the page that is shown, and the outline of that page covers them too. Cost not measured |
-| The leak check probably reports a layout with `view-cache`, and its page, while they wait in Aurelia's view cache | open | read in the code only, in 101/6: the check does not read the cache of the view factory |
-| The leak check probably reports the default content of an Aurelia 1 `<slot>` that hands its content on, in a cached `if` that is hidden | open | read in the code only, at the checkpoint of group 2: Aurelia makes that content but never shows it, and the walk of the check leaves it out as the tree does |
+| The leak check probably reports a layout with `view-cache`, and its page, while they wait in Aurelia's view cache | picked, 102/4: proven | read in the code only, in 101/6: the check does not read the cache of the view factory |
+| The leak check probably reports the default content of an Aurelia 1 `<slot>` that hands its content on, in a cached `if` that is hidden | picked, 102/4: proven for a plain `<slot>` | read in the code only, at the checkpoint of group 2: Aurelia makes that content but never shows it, and the walk of the check leaves it out as the tree does |
 | The outline of a layout page that has no elements, or matches no slot of the layout | open | there is nothing to outline |
 | The outline of a component whose nodes stand in the slot of another component | open | it has no box when its own ends left the page; picking it works |
 | Right after a Profiler recording stops, the leak check can report components that nothing holds | built, 101/12; rarely left | measured in the Linux container: a false report in 29 of 30 checks before, in 1 of 30 with one more collection, so the step stays. The Profiler holds no component after *Stop* (read in the code, 101/12). Seen on Linux, 2 of 5 runs; a heap snapshot finds no holder and *Start again* reports none. The guide already says to confirm once |
-| *Sources* of an Aurelia 2 getter with `@computed` that nothing has observed yet finds nothing | open | found in 101/13, tried in a unit test: `memberSource` in `reactivity.ts` calls `getObserver()` without the object, which throws. Once observed, the getter it finds is the wrapper of Aurelia, read in the code only |
+| *Sources* of an Aurelia 2 getter with `@computed` that nothing has observed yet finds nothing | picked, 102/5 | found in 101/13, tried in a unit test: `memberSource` in `reactivity.ts` calls `getObserver()` without the object, which throws. Once observed, the getter it finds is the wrapper of Aurelia, read in the code only |
 | After a reload of a page on a Vite dev server, a place in a stack and the *Template* of a selected component can still come from the text that DevTools gives for a moment | open | read in the code only, 101/14. They do not read the scripts again, because a tab asks for many of them; a click on *Editor* of a class that is not found repairs both for later questions |
 | One large message makes an equally large answer of `aurelia_timeline` rows; `aurelia_read` `messages` cuts at 20,000 characters | built, 101/2 | the payloads of one answer share 20,000 characters |
 | Messaging *Copy as JSON* of a payload over 1 MB hides texts under a matching key, but not objects | built, 101/3 | the page hides before the cut, for a message and for a property |
@@ -2910,13 +2910,13 @@ Checked against HEAD:
 
 | Finding | Decision | Reason |
 |---|---|---|
-| When only the selected iframe reloads, the Components tab keeps the id of the selected component, which can be another component of the new document; the element picker stays on until it is pressed again | open | read in the code while building 101/11. After a reload of the page the tab finds the component by its path and the picker stops |
-| An iframe that reloads counts as gone when the panel asks it in the moment it has no document | open | read in the code while building 101/11: Chrome answers `E_NOTFOUND` then, as for a removed iframe |
+| When only the selected iframe reloads, the Components tab keeps the id of the selected component, which can be another component of the new document; the element picker stays on until it is pressed again | picked, 102/2 | read in the code while building 101/11. After a reload of the page the tab finds the component by its path and the picker stops |
+| An iframe that reloads counts as gone when the panel asks it in the moment it has no document | picked, 102/3 | read in the code while building 101/11: Chrome answers `E_NOTFOUND` then, as for a removed iframe |
 | A rejected handler behind `& debounce` names no component, on Aurelia 2 also behind `& throttle` or as a function, `() => save()` or `click.trigger="save"` | open | on Aurelia 2 the result cannot be read without a risk for the binding; behind `& debounce` the handler runs after the event. Found while planning 101/10 |
 | In the Profiler a slow click whose handler calls the component's own method `dispatch({ type: 'x' })` no longer has *Sources* and *Editor* for that method | open | found in 101/9: the name is now "dispatch x", and a recorded handler has no other text. Timeline, Updates, Store and Messaging still open it |
-| The texts in `detail` of an agent's Timeline row have no limit: the text of an Aurelia warning, the message of an error, a text of a plugin | open | found in 101/2, which limits the payloads; warning rows have no payload, so `aurelia_read` `warnings` is as long as its texts. `hook-plugins.js` has 49 bytes left |
-| On Aurelia 1 a `canDeactivate` that stopped a navigation is not named | open | needs more bytes in `hook.js`; 101/7 names `authorize` steps and `canActivate` |
-| On Aurelia 1 nobody is named when a redirect led to another one: a guard to a page whose guard says no or redirects, a redirect route to a page with a guard, or the other way round | open | found in 101/7: matching each step with the result of its own pipeline cost about 200 bytes more than the limit of the item |
+| The texts in `detail` of an agent's Timeline row have no limit: the text of an Aurelia warning, the message of an error, a text of a plugin | picked, 102/11 | found in 101/2, which limits the payloads; warning rows have no payload, so `aurelia_read` `warnings` is as long as its texts. `hook-plugins.js` has 49 bytes left |
+| On Aurelia 1 a `canDeactivate` that stopped a navigation is not named | picked, 102/6 | needs more bytes in `hook.js`; 101/7 names `authorize` steps and `canActivate` |
+| On Aurelia 1 nobody is named when a redirect led to another one: a guard to a page whose guard says no or redirects, a redirect route to a page with a guard, or the other way round | picked, 102/7 | found in 101/7: matching each step with the result of its own pipeline cost about 200 bytes more than the limit of the item |
 | An object or array closed with `Object.preventExtensions` alone still offers *Add property* or *Add item*, which is refused with a message | open | found in 101/16: a mark of its own needs more bytes in `hook.js`, which has 50 left; its fields can be edited and deleted |
 | The rows that wait for the user, those with "no fix planned", and wishes nobody checked | open | see "Not taken" in the roadmap |
 
@@ -2927,5 +2927,68 @@ Checked against HEAD:
 | The Validation tab runs a getter of the app that is an own property of a view-model, at each read of the tab | fixed 2026-12-29 | also in rc.4. `find` in `src/hook-plugins/validation.ts` reads `viewModel[property]` for every own key to look for a controller. Seen in Chrome with an own accessor on both versions. Aurelia 2 makes a getter such an own property once it is observed, and runs it at each read while nothing subscribes; read in the code of the framework. The Value of an error is read without it. `hook-plugins.js` has 49 bytes left. Now read with `resultOf` of the hook, in the tab and in the inspector section; a controller that a template observes is still found. `hook.js` has 29 bytes left, `hook-plugins.js` 23 |
 | The Profiler can say "presentation -1 ms" for an interaction | fixed 2026-12-29 | also in rc.4. The browser rounds `duration` to 8 ms, so `startTime + duration - processingEnd` in `src/hook/interactions.ts` can be below 0. Seen once in the whole suite with two browsers; `profiler.spec.ts` "lists a Slow click" can fail for it. Now at least 0 |
 | The tests of the guard, with the real router of the Aurelia 1 fixture, do not run in the unit job on GitHub | fixed 2026-12-29 | `hook-v1-guard.spec.ts` skips itself without the packages of the fixture, and the job does not install them. The browser suite covers the same way. The job installs the packages of the fixture |
-| Editor reads all scripts again at each click on a component whose script has no source map | open | ponytail review of round 101, read in `src/sidebar/source-locator.ts`, time not measured |
-| `aurelia1-devtools.spec.ts` "Close dialog and Record in the i18n tab" failed once beside other specs on Windows, then 6 of 6 passed | open, seen once | cause not known |
+| Editor reads all scripts again at each click on a component whose script has no source map | picked, 102/9 | ponytail review of round 101, read in `src/sidebar/source-locator.ts`, time not measured |
+| `aurelia1-devtools.spec.ts` "Close dialog and Record in the i18n tab" failed once beside other specs on Windows, then 6 of 6 passed | picked, 102/13 | cause not known |
+
+## Round 102
+
+Planned on 2026-12-29 by the Project Owner with the Architect, on HEAD `b504bdbe`.
+
+Context:
+- The scope is the plan in the roadmap, "Next: round 102": fourteen items in five groups. Order, names and groups are kept. Item 10 was already built in round 99, so thirteen changes are left. Nothing is deferred.
+- Nothing to archive: round 101 is archived. `openspec validate --all --strict`: 73 of 73.
+- Items 4, 5, 6 and 7 were tried with the real packages of Aurelia, not only read: the faults are true, and the prototypes give the right answers. The other prototypes were built, and the unit tests of the touched files run on some of them; their designs say what broke. The repo was not changed.
+
+Bytes at HEAD (`dist` and a scratch build are equal): `hook.js` 259,971 of 260,000, `hook-plugins.js` 19,977 of 20,000, `hook-agents.js` 29,953 of 30,000, `prehook.js` 3,702 of 4,096.
+
+Measured in scratch builds. Real code can cost more:
+
+| Step | File | Bytes |
+|---|---|---|
+| 102/1, `let` for `const` in the built scripts | `hook.js` | -3,568, then 256,403 (3,597 left) |
+| the same | `hook-plugins.js` | -318, then 19,659 (341 left) |
+| the same | `hook-agents.js` | -316, then 29,637 (363 left) |
+| the same | `prehook.js` | -44, then 3,658 (438 left) |
+| 102/4, layout and slot | `hook.js` | +133 |
+| 102/4, rows of a `repeat` with `view-cache` | `hook.js` | +118 |
+| 102/5 | `hook.js` | about +80 |
+| 102/6 and 102/7 together | `hook.js` | +463 |
+| 102/8 | `hook.js` | +8 |
+| 102/11 | `hook-plugins.js` | +116 |
+| 102/12, the value | `hook-agents.js` | +2 |
+| 102/12, "Most time in" without the lifecycle step | `hook-agents.js` | +956 |
+| 102/12, `writtenBinding` and `reasonText` handed over by the hook | `hook-agents.js` | -405 and -565 |
+| the same | `hook.js` | +423 and +648 |
+| 102/2, 102/3, 102/9 | none | 0, panel only |
+| all prototypes together | `hook.js` | 258,244 (1,756 left) |
+| the same | `hook-plugins.js` | 19,775 (225 left) |
+| the same | `hook-agents.js` | 29,646 (354 left) |
+
+So all items fit when 102/1 is built as measured. If it is not, they are built in the order 4, 6, 2, 3, 5, 7, 8, 11, 12 until the room ends, and the rest comes back here with its cost.
+
+Checked against HEAD:
+
+| Point | State at HEAD | Pick |
+|---|---|---|
+| Room | little code is repeated after round 101; the minifier keeps `const`, 1,784 times in `hook.js` | 102/1 `hook-room-102` |
+| Iframe reload, selection | true: `onPageNavigated` returns early for a frame, and `checkFrameDocument` does not end the picker | 102/2 `iframe-reload-selection` |
+| Iframe reload, gone | true: every `E_NOTFOUND` of the selected frame counts as gone | 102/3 `iframe-reload-not-gone` |
+| False leaks | true, both; and also the rows of a `repeat` with `view-cache`, found while proving them | 102/4 `v1-cached-no-leak` |
+| `@computed` | true: `getObserver()` without arguments throws | 102/5 `computed-getter-sources` |
+| `canDeactivate` | true | 102/6 `v1-can-deactivate-named` |
+| Redirect chain | true; the event carries the result object of the pipeline that ended, so each guard can be matched | 102/7 `v1-redirect-chain-guard` |
+| Slot content | true | 102/8 `v1-slot-content-bindings` |
+| Editor | true | 102/9 `editor-scripts-once` |
+| Key in the property list | **already built** by 3f8ebaad (round 99): → and ← work, the shortcut list and the guide name them, unit and browser tests cover them | 102/10, nothing to build |
+| Agent row texts | true: up to 500 warnings of 2,000 characters | 102/11 `agent-row-texts-cut` |
+| Two answers for agents | true | 102/12 `agent-two-answers` |
+| Unsteady tests | five have a lead, no cause is proven; `aurelia1-devtools` has no log | 102/13 `steady-browser-tests` |
+| Backlog | about 100 rows are marked open | 102/14 `backlog-true` |
+
+### Not in this round
+
+| Finding | Decision | Reason |
+|---|---|---|
+| Agents get the lifecycle step of "Most time in" | open | 398 bytes more in `hook-agents.js`, 22 over the bar with everything else in; `aurelia_profiler` with `component` lists the steps of one startup |
+| Agents get store actions in `aurelia_timeline` and the method behind "Most time in" | open | needs bytes in both scripts; the store tool reads the actions |
+| The rows that wait for the user, those with "no fix planned", and wishes nobody checked | open | see "Not taken" in the roadmap |
