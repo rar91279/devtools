@@ -2883,7 +2883,7 @@ Checked against HEAD:
 
 | Point | State at HEAD | Pick |
 |---|---|---|
-| Room | the minifier keeps `Object.keys` and the like, 44 times in `hook.js` | 101/1 `hook-room-101` |
+| Room | the minifier keeps `Object.keys` and the like, 44 times in `hook.js` | 101/1 `hook-room-101`, built: `hook.js` 257,617 (-2,307, 2,383 left), `hook-plugins.js` 19,791 (-204, 209 left), `hook-agents.js` 29,953 (-34, 47 left) |
 | Rows for agents | true; the mask runs after the rows are made, so the cut has to hide first | 101/2 `agent-rows-cut` |
 | Copy as JSON over 1 MB | true, and the same gap in *Copy as JSON* of a property | 101/3 `copy-hides-before-cut`, both |
 | Same text in every row | true | 101/4 `item-text-tells-apart` |
