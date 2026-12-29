@@ -22,6 +22,7 @@ Built on 2026-12-29, panel only.
 - Verify 4: `src` is read as the resolved address, so a relative one matches. An empty one, `about:blank` and `srcdoc` never match a frame with an app.
 - Verify 5: a failed read did close the rows and list the frames again. The rows now stay, and the debug host tells the tab when the wait is over.
 - Verify 6: the Elements pane keeps its own search for the frame of the selected element and does not wait. A discovery probe still marks nothing as gone. When it misses a frame the panel reads, the panel asks the same question, else a listing in that moment would end the frame.
+- The list of frames keeps this also on a page with one iframe, when the top page is the only document left in the resources: it looks at the frames the panel reads before it answers "top frame only". Not tried in Chrome how often the document leaves the resources.
 - The top page is asked again before each new try, so an iframe removed during the wait is gone within 500 ms.
 - The question is a text of the panel, not `getFrameHosts()`: one eval, and it works while the hook is not installed in the top page.
 - The evals that fail meanwhile are not sent again: the ids in them could name another component of the new document.

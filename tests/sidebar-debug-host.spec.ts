@@ -3054,6 +3054,33 @@ describe('SidebarDebugHost', () => {
         expect(await urls()).toEqual([null, IFRAME]);
       });
 
+      it.each([['selected', () => undefined], ['only read', async () => {
+        await host.selectFrame(null, 'panel');
+        await host.readFrames([CROSS]);
+      }]])('stays in the list while the top page is the only document left, and goes once its iframe is removed: %s', async (name, start) => {
+        docs = [CROSS, TOP];
+        await start();
+        expect(await urls()).toEqual([null, CROSS]);
+        docs = [TOP];
+        gone.add(CROSS);
+        expect(await urls()).toEqual([null, CROSS]);
+        expect(consumer.onFrameGone).not.toHaveBeenCalled();
+        held = false;
+        await tick();
+        expect(await urls()).toEqual([null]);
+        expect(consumer.onFrameGone).toHaveBeenCalledTimes(name === 'selected' ? 1 : 0);
+      });
+
+      it('is gone at once when the list is the first to miss it and its iframe is removed', async () => {
+        docs = [CROSS, TOP];
+        await urls();
+        docs = [TOP];
+        gone.add(CROSS);
+        held = false;
+        expect(await urls()).toEqual([null]);
+        expect(consumer.onFrameGone).toHaveBeenCalledTimes(1);
+      });
+
       it('that is not the selected one tells only its row, when it answers and when the wait is over', async () => {
         await host.selectFrame(null, 'panel');
         await host.readFrames([CROSS]);

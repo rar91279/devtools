@@ -584,10 +584,10 @@ export class SidebarDebugHost {
 
   // Frames: one frame at a time; every page eval goes through evalIn
 
-  /** The top frame first, then every iframe with an Aurelia app or that cannot be evaluated; no probe when the page has no iframe */
+  /** The top frame first, then every iframe with an Aurelia app or that cannot be evaluated; no probe when the page has no iframe and none is read */
   async listFrames(): Promise<InspectedFrame[]> {
     const documents = await pageDocuments();
-    if (documents.length < 2) return [{ url: null, label: 'Top frame', title: documents[0] ?? '', apps: 0, version: null, inspectable: true }];
+    if (documents.length < 2 && !this.selectedFrame && !this.readFrameURLs.length) return [{ url: null, label: 'Top frame', title: documents[0] ?? '', apps: 0, version: null, inspectable: true }];
     const top = await this.probeFrame(null);
     const topOrigin = top ? originOf(top.href) : null;
     const candidates = [...new Set([...documents, ...(top?.frames ?? []), ...(this.selectedFrame ? [this.selectedFrame] : []), ...this.readFrameURLs])].filter((url) => url !== top?.href);
