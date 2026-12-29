@@ -37,6 +37,7 @@ describe('cancelText', () => {
 
   it('names the guard of Aurelia 1, whose router gives no reason', () => {
     expect(cancelledText({ guard: 'canActivate of UserDetail' })).toBe('cancelled by canActivate of UserDetail');
+    expect(cancelledText({ guard: 'canDeactivate of Home' })).toBe('cancelled by canDeactivate of Home');
     expect(cancelledText({})).toBe('cancelled');
     expect(cancelledText({ reason: 'guardsResult is false' })).toBe('cancelled: canLoad or canUnload returned false');
   });

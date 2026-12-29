@@ -156,17 +156,6 @@ describe.skipIf(!existsSync(path.join(FIXTURE, 'aurelia-router')))('the guard of
     expect(await guardWith([{ run: (_: unknown, next: any) => next.cancel() }])).toBeUndefined();
   });
 
-  it('names nobody for a canDeactivate, also of a page with a canActivate and with an authorize step', async () => {
-    class Home {
-      canDeactivate() {
-        return false;
-      }
-    }
-    const { go } = await realRouter({ routes: ROUTES, pages: { ...PAGES, home: Home }, steps: [AuthorizeStep] });
-    await go('');
-    expect(await go('invoices')).toMatchObject({ kind: 'cancel', guard: undefined });
-  });
-
   const shop = (list: new () => any, canActivate?: () => unknown, childRoutes?: any[]) => {
     class Shop {
       configureRouter(config: any) {
@@ -199,6 +188,119 @@ describe.skipIf(!existsSync(path.join(FIXTURE, 'aurelia-router')))('the guard of
     const { go } = await realRouter({ routes: [route('users/:id', 'user')], pages: { user: UserDetail } });
     await go('users/1');
     expect(await go('users/2')).toMatchObject({ kind: 'cancel', guard: 'canActivate of UserDetail' });
+  });
+
+  const refuses = (name: string, answer: (instruction: any) => unknown = () => false) => {
+    const Page = { [name]: class {} }[name];
+    (Page.prototype as any).canDeactivate = answer;
+    return Page;
+  };
+  /** home, and shop with the pages orders and invoices in its child router */
+  const shopLeaving = (orders: new () => any, canDeactivate?: () => unknown) => {
+    const options = shop(class InvoiceList {});
+    if (canDeactivate) (options.pages.shop.prototype as any).canDeactivate = canDeactivate;
+    return { ...options, pages: { ...options.pages, orders } };
+  };
+
+  it.each([
+    ['false', () => false],
+    ['a promise of false', async () => false],
+    ['a rejected promise without an error', () => Promise.reject('no')],
+  ])('names the canDeactivate that answers %s, each time', async (_, answer) => {
+    const { go } = await realRouter({ routes: ROUTES, pages: { ...PAGES, home: refuses('Home', answer) }, steps: [AuthorizeStep] });
+    await go('');
+    expect(await go('invoices')).toMatchObject({ kind: 'cancel', guard: 'canDeactivate of Home' });
+    expect(await go('orders')).toMatchObject({ kind: 'cancel', guard: 'canDeactivate of Home' });
+  });
+
+  it('names a canDeactivate that the class inherits', async () => {
+    class Home extends refuses('Form') {}
+    const { go } = await realRouter({ routes: ROUTES, pages: { ...PAGES, home: Home } });
+    await go('');
+    expect(await go('orders')).toMatchObject({ kind: 'cancel', guard: 'canDeactivate of Home' });
+  });
+
+  it('gives no guard to an error in canDeactivate, and none to a page without a class', async () => {
+    const broken = await realRouter({ routes: ROUTES, pages: { ...PAGES, home: refuses('Home', () => { throw new Error('broken'); }) } });
+    await broken.go('');
+    expect(await broken.go('orders')).toMatchObject({ kind: 'error', guard: undefined });
+    const plain = function () { return { canDeactivate: () => false }; } as unknown as new () => any;
+    const nameless = await realRouter({ routes: ROUTES, pages: { ...PAGES, home: plain } });
+    await nameless.go('');
+    expect(await nameless.go('orders')).toMatchObject({ kind: 'cancel', guard: undefined });
+  });
+
+  it('names the canActivate or the step that says no after the canDeactivate said yes', async () => {
+    const pages = { ...PAGES, home: refuses('Home', () => true) };
+    const { go } = await realRouter({ routes: ROUTES, pages });
+    await go('');
+    expect(await go('invoices')).toMatchObject({ kind: 'cancel', guard: 'canActivate of InvoiceList' });
+    let open = true;
+    class LateStep {
+      run(_: unknown, next: any) {
+        return open ? next() : next.cancel();
+      }
+    }
+    const step = await realRouter({ routes: ROUTES, pages, steps: [LateStep] });
+    await step.go('');
+    open = false;
+    expect(await step.go('orders')).toMatchObject({ kind: 'cancel', guard: 'authorize of LateStep' });
+  });
+
+  it('names the canActivate that redirects from a page whose canDeactivate said yes and is not asked again', async () => {
+    let asked = 0;
+    const Home = refuses('Home', () => ++asked > 0);
+    const { go } = await realRouter({ routes: ROUTES, pages: { ...PAGES, home: Home, invoices: await redirecting() } });
+    await go('');
+    expect(await go('invoices')).toMatchObject({ kind: 'end', guard: 'canActivate of InvoiceList', from: '/invoices' });
+    expect(asked).toBe(1);
+  });
+
+  it('names the canDeactivate that redirects', async () => {
+    const { Redirect } = await load('aurelia-router');
+    const Home = refuses('Home', ({ config }) => config.name === 'orders' || new Redirect('orders'));
+    const { go } = await realRouter({ routes: ROUTES, pages: { ...PAGES, home: Home } });
+    await go('');
+    expect(await go('invoices')).toEqual({ kind: 'end', instructions: 'orders', guard: 'canDeactivate of Home', from: '/invoices' });
+  });
+
+  it('reads who leaves before the page answers, which can take as long as a dialog is open', async () => {
+    let instruction: any;
+    let answer: (value: boolean) => void = () => {};
+    let asked: () => void = () => {};
+    const waiting = new Promise<void>((resolve) => (asked = resolve));
+    const Home = refuses('Home', (next) => {
+      instruction = next;
+      asked();
+      return new Promise((resolve) => (answer = resolve));
+    });
+    const { go } = await realRouter({ routes: ROUTES, pages: { ...PAGES, home: Home } });
+    await go('');
+    const result = go('orders');
+    await waiting;
+    instruction.plan = {};
+    answer(false);
+    expect(await result).toMatchObject({ kind: 'cancel', guard: 'canDeactivate of Home' });
+  });
+
+  it('names the page of a child router that refuses, also when only that router changes', async () => {
+    const { go } = await realRouter(shopLeaving(refuses('Orders')));
+    await go('shop');
+    expect(await go('')).toMatchObject({ kind: 'cancel', guard: 'canDeactivate of Orders' });
+    expect(await go('shop/invoices')).toMatchObject({ kind: 'cancel', guard: 'canDeactivate of Orders' });
+  });
+
+  it('names nobody when a page and its parent both leave, and the page alone when its parent stays', async () => {
+    const { go } = await realRouter(shopLeaving(refuses('Orders'), () => true));
+    await go('shop');
+    expect(await go('')).toMatchObject({ kind: 'cancel', guard: undefined });
+    expect(await go('shop/invoices')).toMatchObject({ kind: 'cancel', guard: 'canDeactivate of Orders' });
+  });
+
+  it('counts a page that stays when its canDeactivate runs again', async () => {
+    const { go } = await realRouter({ routes: [route('users/:id', 'user')], pages: { user: refuses('UserDetail') } });
+    await go('users/1');
+    expect(await go('users/2')).toMatchObject({ kind: 'cancel', guard: 'canDeactivate of UserDetail' });
   });
 
   it('gives no guard to a redirect route, at the top and in a child router', async () => {

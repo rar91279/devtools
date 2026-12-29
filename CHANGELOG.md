@@ -14,6 +14,8 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 - **Components**: *Sources* and *Editor* open a getter with `@computed` of Aurelia 2. Before, they ended with an error unless only its `flush` was set and something already read the getter.
 
+- **Router**: on Aurelia 1 a navigation that a page refused to leave names it, "cancelled by canDeactivate of OrderForm", when only one page can have done it. Before, it said only "cancelled". Agents get the same in `payload.guard`.
+
 ## [2.0.0-rc.5] - 2026-12-29
 
 Fifth release candidate for 2.0.0. Changes since 2.0.0-rc.4.

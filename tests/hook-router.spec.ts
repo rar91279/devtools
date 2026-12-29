@@ -1009,12 +1009,16 @@ describe('Aurelia 1 router', () => {
   it.each([
     ['canceled', 4, 'canActivate of InvoiceList'],
     ['canceled', 3, 'authorize of RoleStep'],
-    ['canceled', 1, undefined],
+    ['canceled', 1, 'canDeactivate of Home'],
+    ['canceled', 2, undefined],
     ['canceled', 5, undefined],
     ['error', 4, undefined],
   ])('gives a v1 navigation that ends as %s at step %i the guard %p', (outcome, last, guard) => {
     const { record, ea, router } = v1RouterFixture();
     class RoleStep {}
+    class Home {
+      canDeactivate() {}
+    }
     class InvoiceList {
       canActivate() {}
     }
@@ -1026,7 +1030,7 @@ describe('Aurelia 1 router', () => {
     };
     const emit = mock();
     installRouterTaps([record], emit);
-    const instruction = { fragment: 'invoices', router, plan: { default: { strategy: 'replace' } }, viewPortInstructions: { default: { component: { viewModel: new InvoiceList() } } } };
+    const instruction = { fragment: 'invoices', router, plan: { default: { strategy: 'replace', prevComponent: { viewModel: new Home() } } }, viewPortInstructions: { default: { component: { viewModel: new InvoiceList() } } } };
     ea.publish('router:navigation:processing', { instruction });
     const { steps } = router.pipelineProvider.createPipeline(true);
     const run = (i: number): void => steps[i](instruction, () => run(i + 1));

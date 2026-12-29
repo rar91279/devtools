@@ -190,6 +190,17 @@ const askedPages = (instruction: any): any[] =>
     return [...(/^[ir]/.test(strategy) && page.canActivate ? [page] : []), ...(child ? askedPages(child) : [])];
   });
 
+/** The view-models whose canDeactivate the router asks, found as its findDeactivatable does: below a page that goes, all pages of its child router go too */
+const leavingPages = (viewPorts: any, parentGoes?: boolean): any[] =>
+  valuesOf<any>(viewPorts ?? {}).flatMap(({ strategy, component, prevComponent: page = component, childNavigationInstruction: child }) => {
+    if (!page) return [];
+    const goes = parentGoes || strategy === 'replace';
+    return [
+      ...('canDeactivate' in page.viewModel && (goes || /^i/.test(strategy)) ? [page.viewModel] : []),
+      ...leavingPages(goes ? page.childRouter?.currentInstruction?.viewPortInstructions : child?.plan, goes),
+    ];
+  });
+
 /** The router says only "canceled", so each pipeline notes the step it reached last */
 function watchPipelines(router: Router): void {
   const provider = router?.pipelineProvider;
@@ -205,9 +216,10 @@ function watchPipelines(router: Router): void {
       pipeline.steps = pipeline.steps.map((step: any, index: number, { length }: any[]) => (instruction: any, next: any) => {
         const at = index - (asksToLeave === false ? 2 : 3);
         const asked = at === authorize.length;
-        const guards = asked ? askedPages(instruction) : [authorize[at]];
+        const leave = index === 1 && asksToLeave !== false;
+        const guards = leave ? leavingPages(instruction.plan) : asked ? askedPages(instruction) : [authorize[at]];
         const Type = guards.length === 1 && classOf(guards[0]);
-        all[own] = Type && Type !== Object && Type.name ? `${asked ? 'canActivate' : 'authorize'} of ${Type.name}` : index + 1 < length || steps[10]?.steps[0] ? 1 : 0;
+        all[own] = Type && Type !== Object && Type.name ? `${leave ? 'canDeactivate' : asked ? 'canActivate' : 'authorize'} of ${Type.name}` : index + 1 < length || steps[10]?.steps[0] ? 1 : 0;
         return step(instruction, next);
       });
       return pipeline;

@@ -1,4 +1,5 @@
 import { test, expect, type BrowserContext, type ConsoleMessage, type Page } from '@playwright/test';
+import { runTool } from '../helpers/agent-tool';
 import { lineIn } from '../helpers/fixture-line';
 import { stable } from '../helpers/stable';
 import { countTreeChanges, waitForRow } from '../helpers/row-wait';
@@ -703,6 +704,32 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect(app).toHaveURL(/\/old-users$/);
     await panel.eval(`(document.querySelector('#panel-router .use-in-navigate').click(), true)`);
     await expect(app).toHaveURL(/\/about$/);
+    panel.close();
+  });
+
+  test('Router and an agent name the page that refuses to leave', async () => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(`${V1_URL}draft?unsaved`);
+    await expect(app.locator('.draft-page')).toBeVisible();
+    const panel = await openPanel(port, app, ['getRouterSnapshot']);
+    expect((await runTool(app, 'aurelia_timeline', { action: 'start' })).recording).toBe(true);
+    await app.locator('a.nav-about').click();
+    const guard = 'canDeactivate of DraftPage';
+    const refused = async () => (await runTool(app, 'aurelia_timeline', { action: 'rows', layer: 'navigation', limit: 500 })).rows.map((row: { payload?: { guard?: string } }) => row.payload?.guard);
+    await expect.poll(refused, { timeout: 10000 }).toContain(guard);
+    await runTool(app, 'aurelia_timeline', { action: 'stop' });
+    await expect(app.locator('.draft-page')).toBeVisible();
+
+    await showTab(panel, 'Router');
+    await showTab(panel, 'History');
+    const row = `[...document.querySelectorAll('#panel-history [role="option"]')].find((el) => el.textContent.includes('/about'))`;
+    await expect.poll(() => panel.eval<string>(`${row}?.textContent.replace(/\\s+/g, ' ').trim() ?? ''`), { timeout: 10000 }).toMatch(/\/about cancelled by canDeactivate of DraftPage$/);
+    await panel.eval(`(${row}.click(), true)`);
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-router .navigation-outcome')?.textContent ?? ''`)).toBe(`/about cancelled by ${guard}`);
+
+    await app.locator('.draft-page .unsaved').uncheck();
+    await app.locator('a.nav-about').click();
+    await expect(app.locator('p.about-page')).toBeVisible();
     panel.close();
   });
 

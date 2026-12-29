@@ -115,6 +115,10 @@ On Aurelia 2 a cancelled navigation SHALL say "cancelled: canLoad or canUnload r
 - **WHEN** a cancel event of Aurelia 1 has `guard: "canActivate of UserDetail"`
 - **THEN** Details read "cancelled by canActivate of UserDetail"
 
+#### Scenario: Aurelia 1 page refuses to leave [unit]
+- **WHEN** a cancel event of Aurelia 1 has `guard: "canDeactivate of Home"`
+- **THEN** the line reads "cancelled by canDeactivate of Home"
+
 ### Requirement: Route detail
 Selecting a route SHALL show its details in read-only facts lists (see `devtools-panel` "Detail facts"): Route (Path only when it differs from the header name; Final path only when it differs from Path; Component; Title only when it differs from the header name; each only when set), Params, Query params and Data, each section only when it has entries, values without quotes. With no manual selection, the deepest active route SHALL be selected automatically after each navigation.
 

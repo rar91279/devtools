@@ -17,6 +17,8 @@ const slotsOn = new URLSearchParams(location.search).has('slots');
 const cachedOn = new URLSearchParams(location.search).has('cached');
 // ?number adds the route /number: a number field bound through valueAsNumber, which is NaN once it is cleared
 const numberOn = new URLSearchParams(location.search).has('number');
+// ?unsaved adds the route /draft, whose page refuses to leave while its changes are not saved
+const unsavedOn = new URLSearchParams(location.search).has('unsaved');
 const collectionsOn = new URLSearchParams(location.search).has('collections');
 const stressRows = (on) => (on ? Array.from({ length: 200 }, (_, i) => i) : []);
 
@@ -113,6 +115,7 @@ export class App {
           ]
         : []),
       ...(numberOn ? [{ route: 'number', name: 'number', moduleId: PLATFORM.moduleName('pages/number-page'), title: 'Number' }] : []),
+      ...(unsavedOn ? [{ route: 'draft', name: 'draft', moduleId: PLATFORM.moduleName('pages/draft-page'), title: 'Draft' }] : []),
       ...(pluginOn ? [{ route: 'plugin-demo', name: 'plugin-demo', moduleId: PLATFORM.moduleName('pages/plugin-demo'), title: 'Plugins demo' }] : []),
     ]);
     this.router = router;
