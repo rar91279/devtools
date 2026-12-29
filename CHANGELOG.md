@@ -44,6 +44,10 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 - **Updates**: the first update after Track updates was turned on also shows the old value, `value in text: 3 → 4`, without running a getter of your app for it. On Aurelia 1 an update of a child names it, `value in counter-badge.count: 0 → 1`. Aurelia 1 and 2.
 
+- **Hide values**: what is typed into a password field no longer gets into the Timeline, its saved file or the answers of the agent tools; the row says `[hidden]` for the key and the value. The same holds for a field whose name, id or autocomplete matches. A saved Timeline also hides the values of a watched property with a matching name, and it and a saved profile hide matching parameters in addresses, `?token=[hidden]`. A text sent on a channel such as `token:changed` is hidden in the saved Timeline, for agents and in *Copy as JSON*. Files saved before can hold such values. Aurelia 1 and 2.
+
+- **Agent tools**: *publish* and, on Aurelia 1, *dispatch* work without a payload. Before, they answered "Invalid JSON".
+
 - **Router layouts**: on Aurelia 1 the page of a route with a layout, and everything on it, is in the component tree, in Memory, Resources and the leak check, and it can be edited. Before, the tree ended at the layout. Aurelia 1.
 
 - **Messaging**: the event aggregator is found when the app registers it more than once, so messages and subscribers show, and navigations appear in the Timeline. Without one the text names `EventAggregator`. Aurelia 1.

@@ -642,6 +642,28 @@ The Timeline toolbar SHALL offer "Save", which writes the panel's Timeline rows 
 - **WHEN** the Timeline has no rows
 - **THEN** "More actions" has Load… and no Save
 
+### Requirement: Hidden values beside a name in a saved Timeline
+A saved Timeline SHALL also hold `[hidden]` in place of the old and new value of a watched property whose name matches the hide-secrets setting, of a message payload without keys of its own whose channel matches, and of a matching query parameter in any text of the file. Aurelia 1 and Aurelia 2.
+
+#### Scenario: Watched property and channel [unit]
+- **WHEN** the rows hold a change of `search.apiToken` and a text sent on `token:changed`, and the user saves
+- **THEN** the file holds neither value
+
+#### Scenario: Address [unit]
+- **WHEN** a navigation row's path is `/a?token=d1&tab=b` and the user saves
+- **THEN** the file holds `/a?token=[hidden]&tab=b`
+
+### Requirement: Typed secrets are not recorded
+For an event from a password field, or from a field whose name, id or autocomplete matches the hide-secrets setting, the Timeline SHALL record `[hidden]` in place of the key, the code and the field's value. For a password field this SHALL hold with an empty setting too. Aurelia 1 and Aurelia 2.
+
+#### Scenario: Password field [unit]
+- **WHEN** a recorded `keyup` handler gets an event from an `<input type="password">`
+- **THEN** the row's `key`, `code` and `target.value` are `[hidden]`
+
+#### Scenario: Password field in Chrome [e2e]
+- **WHEN** the user records an event from a password field and saves, on both fixtures
+- **THEN** neither the recorded rows nor the file hold the typed text
+
 ### Requirement: Load a saved Timeline
 The Timeline toolbar SHALL offer "Load…", which opens a saved Timeline file into a read-only view with the usual filters, layers and Details. While a file is loaded, recording, Reload and record, Clear and Save SHALL NOT be offered, and a line SHALL say "Loaded from <file>, saved <date> from <url>" with a "Close" button (title "Close the file and show the live Timeline"). A file that is not a Timeline file, is newer or is larger than 20 MB SHALL show a message and leave the view as it was.
 

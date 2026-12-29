@@ -461,6 +461,10 @@ A text, ranking or rule that the panel shows SHALL come to the agent from the sa
 - **WHEN** the user records only `events` in the panel and an agent asks for `rows`
 - **THEN** the note names the layers that are not recorded
 
+#### Scenario: Message on a matching channel [unit]
+- **WHEN** a text was sent on `token:changed` and an agent asks for `rows`
+- **THEN** the row's payload is `[hidden]`
+
 #### Scenario: Hiding off [unit]
 - **WHEN** the hook received an empty pattern and a row payload holds `token: "x"`
 - **THEN** the row's payload holds `token: "x"`

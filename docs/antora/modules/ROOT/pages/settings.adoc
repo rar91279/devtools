@@ -114,7 +114,11 @@ A case-insensitive pattern of key names, in the Privacy group.
 Store *Export* and *Copy as test*, Timeline *Save*, the inspector's *Copy as JSON*, Messaging *Copy as JSON* and a row's *Copy* write `"[hidden]"` in place of the value of every matching key, at any depth.
 The xref:agent-tools.adoc[agent tools] show `[hidden]` for them too and cannot set them.
 Values shown in the panel and the Elements pane stay visible, except the xref:components.adoc#item-text[text behind a repeated component] in the Components tree, which is left out.
-An empty field keeps every value.
+A message without keys of its own, such as a text, is hidden when its channel matches (`token:changed`), and so are the old and new value of a watched property with a matching name.
+Files saved from the Timeline and the Profiler also hide matching parameters in addresses: `/users?token=[hidden]&tab=a`.
+What is typed into a password field, or into a field whose name, id or autocomplete matches, is never recorded in the Timeline: its key and value read `[hidden]`.
+For such a field the pattern counts from the moment you set it; rows recorded before keep what was typed.
+An empty field keeps every value, except what is typed into a password field.
 A pattern that is not valid shows "Not a valid pattern; still using the last one." and is not saved.
 
 The pattern matches key names only: a secret under a neutral name such as `value` is still written, and a harmless key such as `sessionCount` is hidden.

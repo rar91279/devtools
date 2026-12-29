@@ -339,7 +339,7 @@ Settings SHALL offer the checkbox "Let AI agents change the app", off by default
 - **THEN** the next `aurelia_act` call works without a reload
 
 ### Requirement: Files and clipboard hide matching keys
-Store Export, the inspector's Export, Messaging Copy and a property row's Copy as JSON SHALL replace the value of every key matching the pattern, at any depth, with `"[hidden]"`. Values shown in the panel and the Elements pane SHALL stay visible. Profiler Save SHALL NOT apply the pattern: a profile file holds only the file format's own keys, so a pattern such as `id` or `url` would only break the file.
+Store Export, the inspector's Export, Messaging Copy and a property row's Copy as JSON SHALL replace the value of every key matching the pattern, at any depth, with `"[hidden]"`. Values shown in the panel and the Elements pane SHALL stay visible. Profiler Save SHALL apply the pattern only to query parameters in its texts: a profile file holds only the file format's own keys, so a pattern such as `id` or `url` would only break the file.
 
 #### Scenario: Store Export [e2e]
 - **WHEN** the v2 fixture Store state holds `auth.token` and the user exports the state
@@ -348,6 +348,14 @@ Store Export, the inspector's Export, Messaging Copy and a property row's Copy a
 #### Scenario: Copy as JSON [unit]
 - **WHEN** the user copies an object row holding `password: "x"`
 - **THEN** the clipboard JSON holds `"password": "[hidden]"`
+
+#### Scenario: Message on a matching channel [unit]
+- **WHEN** the user copies a text payload of the channel `token:changed`
+- **THEN** the clipboard holds `"[hidden]"`
+
+#### Scenario: Request address in a profile [unit]
+- **WHEN** a profile holds the address `/a?token=abc&tab=b` and the user saves
+- **THEN** the file holds `/a?token=[hidden]&tab=b` and still loads
 
 #### Scenario: Hiding off [e2e]
 - **WHEN** the field is empty and the state is exported

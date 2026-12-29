@@ -2836,3 +2836,7 @@ Three notes from a real Aurelia 1 app. The faults are fixed; these points stay.
 | With `view-cache` on a layout the page shown before can be a second row | open | Aurelia keeps its view among the children of the layout |
 | The outline of a layout page that has no elements, or matches no slot of the layout | open | there is nothing to outline |
 | The outline of a component whose nodes stand in the slot of another component | open | it has no box when its own ends left the page; picking it works |
+| Right after a Profiler recording stops, the leak check can report components that nothing holds | open | seen on Linux, 2 of 5 runs; a heap snapshot finds no holder and *Start again* reports none. The guide already says to confirm once |
+| One large message makes an equally large answer of `aurelia_timeline` rows; `aurelia_read` `messages` cuts at 20,000 characters | open | no room in `hook-plugins.js`, 5 bytes left |
+| Messaging *Copy as JSON* of a payload over 1 MB hides texts under a matching key, but not objects | open | the limit named in `hideInJson`; hide in the page before the cut |
+| The text behind a repeated component is the same in every row when a label comes first ("Type:") | open | cosmetic; leave it out when all rows have the same |
