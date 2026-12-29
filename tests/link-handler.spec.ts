@@ -3,6 +3,7 @@ import './setup';
 import { createLinkHandler, type LinkHandlerDeps } from '@/devtools/link-handler';
 import type { EditorPrefs } from '@/shared/editor-link';
 import type { Located } from '@/sidebar/source-locator';
+import { openLocated } from '@/sidebar/editor-open';
 
 const ROOT = 'C:/dev/app';
 const JETBRAINS: EditorPrefs = { root: ROOT, preset: 'jetbrains', template: '' };
@@ -185,10 +186,11 @@ describe('DevTools link handler', () => {
   });
 
   describe('through the Vite dev server', () => {
-    const page = (base: string | null, chosen: EditorPrefs | null = null, root = '') => setup({
+    const page = (base: string | null, chosen: EditorPrefs | null = null, root = '', overrides: Partial<LinkHandlerDeps> = {}) => setup({
       prefs: mock(() => chosen ?? { root, preset: 'jetbrains' as const, template: '' }),
       hasChoice: mock(() => !!chosen),
       viteBase: mock(async () => base),
+      ...overrides,
     });
     const URL_A = { url: 'http://localhost:4173/app/src/a.ts' };
 
@@ -198,6 +200,24 @@ describe('DevTools link handler', () => {
       expect(await handle(URL_A, 3, 2)).toEqual({ opened: 'editor', url: request });
       expect(fetched()).toEqual([request]);
       expect(deps.openResource).not.toHaveBeenCalled();
+    });
+
+    it('gets the same request from Editor in the panel', async () => {
+      const base = 'http://localhost:4173/app/';
+      const located: Located = { file: { relative: 'app/src/counter.ts' }, line: 3, column: 1 };
+      for (const root of ['', ROOT]) {
+        const { deps, handle } = page(base, null, root, { locate: async () => located });
+        await handle({ url: 'http://localhost:4173/app/src/counter.ts' }, 9, 9);
+        await openLocated(located, { root, preset: 'vite', template: '' }, deps.openExternal, base);
+      }
+      const asked = (file: string) => `${base}__open-in-editor?file=${encodeURIComponent(file)}`;
+      expect(fetched()).toEqual([...Array(2).fill(asked('src/counter.ts:3:1')), ...Array(2).fill(asked(`${ROOT}/src/counter.ts:3:1`))]);
+    });
+
+    it('sends nothing on an address that the extension may not ask', async () => {
+      const { handle } = page('https://app.example.com/', { ...JETBRAINS, preset: 'vite' }, '', { inspectedOrigin: async () => 'https://app.example.com' });
+      expect(await handle({ url: 'https://app.example.com/src/a.ts' })).toEqual({ opened: 'sources', reason: 'no-editor' });
+      expect(fetched()).toEqual([]);
     });
 
     it('leaves a chosen editor alone and does not read the page for it', async () => {

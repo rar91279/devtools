@@ -1,5 +1,5 @@
 import { describe, it, expect, spyOn } from 'bun:test';
-import { DEFAULT_EDITOR, editorTemplate, editorUrl, fetchScript, isValidTemplate, jetbrainsNavigateUrl, nameMatches, parseEditorPrefs, projectFile, sourcePath } from '@/shared/editor-link';
+import { DEFAULT_EDITOR, editorInUse, editorTemplate, editorUrl, fetchScript, isValidTemplate, jetbrainsNavigateUrl, missingSetting, nameMatches, parseEditorPrefs, projectFile, sourcePath } from '@/shared/editor-link';
 
 const MAP = 'http://localhost:4173/assets/index-abc.js.map';
 
@@ -83,6 +83,17 @@ describe('jetbrainsNavigateUrl', () => {
 });
 
 describe('editor prefs', () => {
+  it('counts the chosen editor, else Vite on a local page it serves and JetBrains IDEs anywhere else', () => {
+    const preset = (chosen: boolean, viteBase: string | null) => editorInUse({ root: '', preset: chosen ? 'zed' : 'jetbrains', template: '' }, chosen, viteBase).preset;
+    expect(['http://localhost:5173/', 'http://127.0.0.1:5173/app/', 'https://localhost:5173/', 'http://app.localhost:5173/', null].map((base) => preset(false, base))).toEqual(['vite', 'vite', 'jetbrains', 'jetbrains', 'jetbrains']);
+    expect(preset(true, 'http://localhost:5173/')).toBe('zed');
+  });
+
+  it('names the setting that is missing; Vite needs none', () => {
+    const missing = (preset: 'vite' | 'jetbrains' | 'custom', root: string) => missingSetting({ root: '', preset, template: '' }, root);
+    expect([missing('vite', ''), missing('jetbrains', ''), missing('jetbrains', 'C:/a'), missing('custom', 'C:/a')]).toEqual([null, 'root', null, 'template']);
+  });
+
   it('defaults to JetBrains with no root', () => {
     expect(parseEditorPrefs('{"preset":"vite"}')?.preset).toBe('vite');
     expect(DEFAULT_EDITOR).toEqual({ root: '', preset: 'jetbrains', template: '' });

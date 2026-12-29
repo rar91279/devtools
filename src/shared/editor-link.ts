@@ -38,10 +38,21 @@ export const editorName = (prefs: EditorPrefs): string =>
   prefs.preset === 'custom' || prefs.preset === 'vite' ? 'your editor' : (EDITOR_PRESETS.find((preset) => preset.value === prefs.preset)?.label ?? 'your editor');
 
 // The manifest allows only these two; another site would need a permission of its own
-export const mayAskVite = (base: string | null): base is string => !!base && /^http:\/\/(localhost|127\.0\.0\.1)[:/]/.test(base);
+const mayAskVite = (base: string | null): base is string => !!base && /^http:\/\/(localhost|127\.0\.0\.1)[:/]/.test(base);
 
 /** The editor while nobody chose one; never stored */
 export const defaultPreset = (viteBase: string | null): EditorPreset => (mayAskVite(viteBase) ? 'vite' : DEFAULT_EDITOR.preset);
+
+/** The editor that counts: the chosen one, else the default of the page */
+export const editorInUse = (prefs: EditorPrefs, chosen: boolean, viteBase: string | null): EditorPrefs =>
+  (chosen ? prefs : { ...prefs, preset: defaultPreset(viteBase) });
+
+/** What Settings must still hold before a file can go to this editor, or null */
+export function missingSetting(prefs: EditorPrefs, root: string): 'root' | 'template' | null {
+  if (prefs.preset === 'vite') return null;
+  if (!root) return 'root';
+  return isValidTemplate(editorTemplate(prefs)) ? null : 'template';
+}
 
 export function parseEditorPrefs(raw: string): EditorPrefs | undefined {
   try {
@@ -123,12 +134,12 @@ export function belowBase(path: SourcePath, viteBase: string | null): SourcePath
 }
 
 /** What Vite resolves against the folder it runs in; null when the file is outside the project folder, if there is one */
-export function viteFilePath(root: string, path: SourcePath): string | null {
+function viteFilePath(root: string, path: SourcePath): string | null {
   if (root.trim()) return projectFile(root, path)?.absolute ?? null;
   return 'relative' in path ? path.relative : path.absolute;
 }
 
-export const viteOpenUrl = (viteBase: string, path: string, line: number, column: number): string =>
+const viteOpenUrl = (viteBase: string, path: string, line: number, column: number): string =>
   `${viteBase}__open-in-editor?file=${encodeURIComponent(`${path}:${line}:${column}`)}`;
 
 const encodePath = (path: string) => path.split('/').map((segment) => encodeURIComponent(segment).replace(/%3A/g, ':')).join('/');
@@ -193,11 +204,29 @@ function ask(url: string): Promise<Response | null> {
 }
 
 /** Why the dev server did not take the file, or null. It says nothing about whether an editor opened. */
-export async function askVite(url: string): Promise<string | null> {
+async function askVite(url: string): Promise<string | null> {
   const response = await ask(url);
   if (!response) return 'The dev server did not answer.';
   if (!response.ok) return `The dev server answered ${response.status} and did not open the file.`;
   return response.headers.get('Content-Type')?.includes('text/html') ? 'The dev server answered with a page and did not open the file.' : null;
+}
+
+export type ViteOutcome =
+  | { kind: 'sent'; url: string }
+  | { kind: 'no-vite' | 'not-local' }
+  | { kind: 'outside-root'; path: SourcePath }
+  | { kind: 'failed'; reason: string; file: string };
+
+/** Sends a served file to the Vite dev server of the page. The callers say in their own words what happened. */
+export async function sendToVite(served: SourcePath, line: number, column: number, root: string, viteBase: string | null): Promise<ViteOutcome> {
+  if (!viteBase) return { kind: 'no-vite' };
+  if (!mayAskVite(viteBase)) return { kind: 'not-local' };
+  const path = belowBase(served, viteBase);
+  const file = viteFilePath(root, path);
+  if (!file) return { kind: 'outside-root', path };
+  const url = viteOpenUrl(viteBase, file, line, column);
+  const reason = await askVite(url);
+  return reason ? { kind: 'failed', reason, file } : { kind: 'sent', url };
 }
 
 // Not cached: it runs alongside the file request, and the IDE on a port can change. Null when /api/about is not 2xx.

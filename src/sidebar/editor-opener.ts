@@ -1,5 +1,5 @@
 import { DI, resolve } from 'aurelia';
-import { defaultPreset, editorName, editorTemplate, isValidTemplate, type EditorPrefs } from '../shared/editor-link';
+import { defaultPreset, editorInUse, editorName, missingSetting, type EditorPrefs } from '../shared/editor-link';
 import { IAnnouncer } from './announcer';
 import { IDebugHost } from './di';
 import { hasEditorChoice, readEditorPrefs, writeEditorPrefs, writeEditorRoot } from './preferences';
@@ -68,7 +68,7 @@ export class EditorOpener {
   private read(claimOldRoot: boolean): void {
     const prefs = readEditorPrefs(this.origin, claimOldRoot);
     this.isDefault = !hasEditorChoice();
-    this.prefs = this.isDefault ? { ...prefs, preset: defaultPreset(this.viteBase) } : prefs;
+    this.prefs = editorInUse(prefs, !this.isDefault, this.viteBase);
   }
 
   /** The default depends on the page; read again at a click, because the page can load its scripts after it was read */
@@ -105,9 +105,8 @@ export class EditorOpener {
 
   /** Why Open in editor cannot run yet, or null */
   get unavailableReason(): string | null {
-    if (this.prefs.preset === 'vite') return null;
-    if (!this.effectiveRoot) return NO_PROJECT_ROOT;
-    return isValidTemplate(editorTemplate(this.prefs)) ? null : NO_TEMPLATE;
+    const missing = missingSetting(this.prefs, this.effectiveRoot);
+    return missing && (missing === 'root' ? NO_PROJECT_ROOT : NO_TEMPLATE);
   }
 
   /** The title of an Editor button: the reason it cannot run yet, else the action with the program it opens */

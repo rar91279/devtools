@@ -1,4 +1,4 @@
-import { askVite, belowBase, defaultPreset, editorTemplate, editorUrl, isValidTemplate, jetbrainsNavigateUrl, mayAskVite, openEditorUrl, projectFile, sourcePath, viteFilePath, viteOpenUrl, type EditorPrefs, type SourcePath } from '../shared/editor-link';
+import { editorInUse, editorTemplate, editorUrl, jetbrainsNavigateUrl, missingSetting, openEditorUrl, projectFile, sendToVite, sourcePath, type EditorPrefs, type SourcePath } from '../shared/editor-link';
 import type { Located } from '../sidebar/source-locator';
 
 export type LinkOutcome =
@@ -45,11 +45,9 @@ export function createLinkHandler(deps: LinkHandlerDeps) {
     const stored = await deps.prefs();
     const chosen = deps.hasChoice();
     const viteBase = !chosen || stored.preset === 'vite' ? await deps.viteBase() : null;
-    const prefs = chosen ? stored : { ...stored, preset: defaultPreset(viteBase) };
-    const throughVite = prefs.preset === 'vite';
+    const prefs = editorInUse(stored, chosen, viteBase);
     const root = prefs.root.trim() || (await deps.detectRoot()) || '';
-    const template = editorTemplate(prefs);
-    if (throughVite ? !mayAskVite(viteBase) : !root || !isValidTemplate(template)) return sources('no-editor');
+    if (missingSetting(prefs, root)) return sources('no-editor');
 
     const located = await deps.locate(url, line - 1, column - 1);
     let path: SourcePath;
@@ -65,16 +63,15 @@ export function createLinkHandler(deps: LinkHandlerDeps) {
       path = sourcePath(url, '', url);
     }
 
-    if (throughVite) {
-      const file = viteFilePath(root, belowBase(path, viteBase));
-      if (!file) return sources('outside-root');
-      const request = viteOpenUrl(viteBase!, file, at.line, at.column);
-      return (await askVite(request)) ? sources('not-found') : { opened: 'editor', url: request };
+    if (prefs.preset === 'vite') {
+      const outcome = await sendToVite(path, at.line, at.column, root, viteBase);
+      if (outcome.kind === 'sent') return { opened: 'editor', url: outcome.url };
+      return sources(outcome.kind === 'outside-root' ? 'outside-root' : outcome.kind === 'failed' ? 'not-found' : 'no-editor');
     }
 
     const file = projectFile(root, path);
     if (!file) return sources('outside-root');
-    const link = editorUrl(template, file, at.line, at.column);
+    const link = editorUrl(editorTemplate(prefs), file, at.line, at.column);
     const outcome = await openEditorUrl(link, deps.openExternal);
     // shortcut: Chrome gives no answer for an external protocol, so a handed-over custom-scheme link counts as opened; upgrade if Chrome exposes protocol-handler results
     if (outcome.kind === 'opened') return { opened: 'editor', url: link };

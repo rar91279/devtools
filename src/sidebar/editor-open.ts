@@ -1,4 +1,4 @@
-import { JETBRAINS_PORTS, askVite, belowBase, editorName, editorTemplate, editorUrl, findJetBrainsIdes, isJetBrainsUrl, jetbrainsNavigateUrl, jetbrainsProject, mayAskVite, openEditorUrl, projectFile, viteFilePath, viteOpenUrl, type EditorPrefs, type SourcePath } from '../shared/editor-link';
+import { JETBRAINS_PORTS, belowBase, editorName, editorTemplate, editorUrl, findJetBrainsIdes, isJetBrainsUrl, jetbrainsNavigateUrl, jetbrainsProject, openEditorUrl, projectFile, sendToVite, type EditorPrefs, type SourcePath } from '../shared/editor-link';
 import type { EditorOpenOutcome, MessagingGroup, RouteSourceTarget, SourceSite } from '../shared/types';
 import type { Located } from './source-locator';
 
@@ -75,7 +75,7 @@ export type OpenExternal = (link: string) => Promise<boolean>;
 export async function openLocated(located: Located | { error: string; choices: SourcePath[] }, prefs: EditorPrefs, openExternal: OpenExternal, viteBase: string | null = null): Promise<EditorOpenResult> {
   if ('choices' in located) return { ok: false, message: located.error, choices: located.choices.map((match) => editorChoice(prefs.root, belowBase(match, viteBase))) };
   if ('error' in located) return { ok: false, message: located.error };
-  return openEditorAt(belowBase(located.file, viteBase), located.line, located.column, prefs, openExternal, viteBase);
+  return openEditorAt(located.file, located.line, located.column, prefs, openExternal, viteBase);
 }
 
 const rawPath = (path: SourcePath): string => ('relative' in path ? path.relative : path.absolute);
@@ -84,12 +84,14 @@ const copyPath = async (text: string): Promise<string> => ((await navigator.clip
 
 async function openThroughVite(path: SourcePath, line: number, column: number, root: string, viteBase: string | null): Promise<EditorOpenResult> {
   const name = rawPath(path).split(/[\\/]/).pop();
-  if (!mayAskVite(viteBase)) return { ok: false, file: name, message: viteBase ? VITE_NOT_LOCAL : NO_VITE };
-  const file = viteFilePath(root, path);
-  if (!file) return { ok: false, file: name, message: outsideRoot(path, root) };
-  const failure = await askVite(viteOpenUrl(viteBase, file, line, column));
-  if (failure) return { ok: false, file: name, message: `${failure}${await copyPath(`${file}:${line}:${column}`)}` };
-  return { ok: true, message: `Sent ${name}:${line} to the dev server. Nothing opened? Settings > Editor` };
+  const outcome = await sendToVite(path, line, column, root, viteBase);
+  switch (outcome.kind) {
+    case 'sent': return { ok: true, message: `Sent ${name}:${line} to the dev server. Nothing opened? Settings > Editor` };
+    case 'no-vite': return { ok: false, file: name, message: NO_VITE };
+    case 'not-local': return { ok: false, file: name, message: VITE_NOT_LOCAL };
+    case 'outside-root': return { ok: false, file: name, message: outsideRoot(outcome.path, root) };
+    case 'failed': return { ok: false, file: name, message: `${outcome.reason}${await copyPath(`${outcome.file}:${line}:${column}`)}` };
+  }
 }
 
 export async function openEditorAt(path: SourcePath, line: number, column: number, prefs: EditorPrefs, openExternal: OpenExternal, viteBase: string | null = null): Promise<EditorOpenResult> {
