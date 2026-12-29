@@ -639,6 +639,21 @@ describe('hook leak check on Aurelia 1', () => {
     }
   });
 
+  it('counts the default content of a slot in a cached if as kept, and reports it once the slot dropped it', () => {
+    const kept = (inSlot: boolean) => {
+      const p = v1Page();
+      p.leaks.start();
+      p.leaks.next();
+      const panel = p.show(class {}, 'help-text');
+      p.ifController.viewModel.view.controllers = [];
+      p.ifController.viewModel.view.slots = { main: { contentView: inSlot ? { isBound: true, bindings: [], controllers: [panel], controller: null } : null } };
+      p.hide(panel, { cache: true });
+      return report(p.leaks.finish(true));
+    };
+    expect(kept(true)).toMatchObject({ leaked: [], kept: [{ name: 'help-text', count: 1 }] });
+    expect(kept(false)).toMatchObject({ leaked: [{ name: 'help-text', count: 1 }], kept: [] });
+  });
+
   it('names bindings still bound and signalled bindings', () => {
     const p = v1Page();
     p.leaks.start();

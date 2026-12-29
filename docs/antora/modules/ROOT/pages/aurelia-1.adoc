@@ -50,5 +50,6 @@ Pushed through the observers aurelia-binding created (`+__observers__+`); everyt
 Component tree::
 If no app root is found, the tree falls back to a DOM scan.
 The page of a route with a layout stands below the layout, and the layout below `router-view`.
-Components in the default content of a `<slot>` are not listed.
+Components in the default content that a `<slot>` shows stand below the component whose template has the slot, after its other children; when the slot is filled, only what fills it is listed.
+xref:components.adoc#reactivity[Reactivity], the Template section and the line "Its bindings" of the Elements pane leave out the texts, attributes and events bound in default content.
 The `repeat` has no key, so the text of a repeated component is always the first one it shows, never a key, see xref:components.adoc#item-text[item text].

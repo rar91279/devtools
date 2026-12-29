@@ -1,6 +1,6 @@
 import { listen as addListener } from './listen';
 import type { HighlightRequest, PickedPayload, PickerHoverPayload } from '../shared/types';
-import { isV1Containerless, v1Views, viewsOf } from './tree';
+import { isV1Containerless, viewsOf } from './tree';
 import { componentName, v1ComponentType } from './v1';
 import { hostedV2, isCustomElement, isFunction, maxOf, minOf, round, valuesOf } from './natives';
 
@@ -86,7 +86,7 @@ function nodeBounds(c: Controller): [Node, Node] | null {
   if (c.behavior) {
     // what a layout projects leaves its view and stands in the slots
     const slotted: any[] = [...document.querySelectorAll('*')].filter((el: any) => el.auAssignedSlot?.ownerView?.children.includes(c.view));
-    const nodes = slotted.length ? slotted : (c.view ? [c.view] : v1Views(c)).flatMap((view) => (view.firstChild ? [view.firstChild, view.lastChild] : []));
+    const nodes = slotted.length ? slotted : (c.view ? [c.view] : (c.container?.viewSlot?.children ?? [])).flatMap((view: any) => (view.firstChild ? [view.firstChild, view.lastChild] : []));
     return nodes.length ? [nodes[0], nodes.at(-1)] : null;
   }
   const views = viewsOf(c).filter((view) => view.nodes?.firstChild);

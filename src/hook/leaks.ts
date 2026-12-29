@@ -3,7 +3,7 @@ import { v2RootsOf, type AppRecord } from './apps';
 import { listRegistrations, registeredInstance, resolverInstance } from './di';
 import type { PageLog } from './page-console';
 import { methodOwner } from './patch';
-import { controllersIn, v1Children, v1Views } from './tree';
+import { controllersIn, v1Children, v1Views, v1WithSlots } from './tree';
 import { componentName, eventAggregatorOf, signalerOf, v1Records, v1Roots, wrapV1RouteViewModels } from './v1';
 import { createPatches, V1_CONTROLLER_HOOKS, V1_ROUTER_HOOKS, type Around } from './vm-hooks';
 import { componentNotFound, errorOf, guarded } from './error-text';
@@ -350,8 +350,7 @@ export function createLeakCheck(deps: LeakCheckDeps) {
       seen.set(controller, true);
       // a bound if keeps its hidden view while cache is on
       const cached = controller.isBound && controller.behavior.liftsContent ? controller.viewModel?.view : null;
-      for (const view of [...v1Views(controller), cached]) {
-        if (!isArray(view?.controllers)) continue;
+      for (const view of [...v1Views(controller), ...v1WithSlots(cached)]) {
         for (const child of v1Children(view, controller)) visitV1(child);
       }
     };
