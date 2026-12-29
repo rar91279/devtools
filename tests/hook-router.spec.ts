@@ -5,6 +5,7 @@ import { getAppRecords } from '@/hook/apps';
 import { createComponentExtras } from '@/hook/component-extras';
 import { createPatches } from '@/hook/vm-hooks';
 import type { RouteNodeInfo, RouterSnapshot } from '@/shared/types';
+import { v1Pipeline } from './helpers';
 
 function iface(friendlyName: string) {
   return { $isInterface: true, friendlyName };
@@ -1013,7 +1014,7 @@ describe('Aurelia 1 router', () => {
     ['canceled', 2, undefined],
     ['canceled', 5, undefined],
     ['error', 4, undefined],
-  ])('gives a v1 navigation that ends as %s at step %i the guard %p', (outcome, last, guard) => {
+  ])('gives a v1 navigation that ends as %s at step %i the guard %p', async (outcome, last, guard) => {
     const { record, ea, router } = v1RouterFixture();
     class RoleStep {}
     class Home {
@@ -1026,17 +1027,38 @@ describe('Aurelia 1 router', () => {
     const ran: number[] = [];
     router.pipelineProvider = {
       steps: [class {}, class {}, class {}, slot('authorize', [RoleStep]), class {}, slot('preActivate', [class {}]), class {}, class {}, slot('preRender'), class {}, slot('postRender')],
-      createPipeline: () => ({ steps: Array.from({ length: 9 }, (_, i) => (_instruction: unknown, next: () => void) => (ran.push(i), i < last && next())) }),
+      createPipeline: () => v1Pipeline(Array.from({ length: 9 }, (_, i) => (_instruction, next) => (ran.push(i), i < last ? next() : { completed: false }))),
     };
     const emit = mock();
     installRouterTaps([record], emit);
     const instruction = { fragment: 'invoices', router, plan: { default: { strategy: 'replace', prevComponent: { viewModel: new Home() } } }, viewPortInstructions: { default: { component: { viewModel: new InvoiceList() } } } };
     ea.publish('router:navigation:processing', { instruction });
-    const { steps } = router.pipelineProvider.createPipeline(true);
-    const run = (i: number): void => steps[i](instruction, () => run(i + 1));
-    run(0);
-    ea.publish(`router:navigation:${outcome}`, { instruction, result: {} });
+    const result = await router.pipelineProvider.createPipeline(true).run(instruction);
+    ea.publish(`router:navigation:${outcome}`, { instruction, result });
     expect(ran).toHaveLength(last + 1);
+    expect(emit.mock.calls.at(-1)![1].guard).toBe(guard);
+  });
+
+  it.each([
+    ['success', [{ completed: true }], 'authorize of RoleStep'],
+    ['success', [{ completed: true }, { completed: true }], undefined],
+    ['canceled', [{ completed: false }], 'authorize of RoleStep'],
+  ])('names the v1 guard behind a redirect that ends as %s after %j', async (outcome, later, guard) => {
+    const { record, ea, router } = v1RouterFixture();
+    class RoleStep {}
+    const results: any[] = [{ completed: false, output: { navigate() {} } }, ...later];
+    router.pipelineProvider = {
+      steps: [0, 0, 0, { slotName: 'authorize', steps: [RoleStep] }, 0, { slotName: 'preActivate' }],
+      createPipeline: () => v1Pipeline(Array.from({ length: 4 }, (_, i) => (_instruction, next) => (i < 3 ? next() : results.shift()))),
+    };
+    const emit = mock();
+    installRouterTaps([record], emit);
+    const instruction = { fragment: 'invoices', router, plan: {} };
+    ea.publish('router:navigation:processing', { instruction });
+    let result: unknown;
+    while (results.length) result = await router.pipelineProvider.createPipeline(true).run(instruction);
+    if (outcome === 'success') router.currentInstruction = { fragment: 'orders' };
+    ea.publish(`router:navigation:${outcome}`, { instruction, result });
     expect(emit.mock.calls.at(-1)![1].guard).toBe(guard);
   });
 

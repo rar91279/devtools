@@ -89,13 +89,15 @@ const ROUTES = [route('', 'home'), route('orders'), route('invoices')];
 const PAGES: Pages = { home: class Home {}, orders: Orders, invoices: InvoiceList };
 
 describe.skipIf(!existsSync(path.join(FIXTURE, 'aurelia-router')))('the guard of an Aurelia 1 navigation, with aurelia-router itself', () => {
-  const redirecting = async (url = 'orders') => {
+  const redirecting = async (url = 'orders', name = 'InvoiceList') => {
     const { Redirect } = await load('aurelia-router');
-    return class InvoiceList {
-      canActivate() {
-        return new Redirect(url);
-      }
-    };
+    return {
+      [name]: class {
+        canActivate() {
+          return new Redirect(url);
+        }
+      },
+    }[name];
   };
 
   it('names the canActivate that redirects behind an authorize step that passed', async () => {
@@ -119,7 +121,10 @@ describe.skipIf(!existsSync(path.join(FIXTURE, 'aurelia-router')))('the guard of
     expect(await go('invoices')).toMatchObject({ kind: 'cancel', guard: 'canActivate of InvoiceList' });
   });
 
-  it('names the canActivate that navigates elsewhere itself and returns false', async () => {
+  it.each([
+    ['', {}],
+    [', also with a postRender step', { postRender: [AuthorizeStep] }],
+  ])('names the canActivate that navigates elsewhere itself and returns false%s', async (_, slots) => {
     let router: any;
     class InvoiceList {
       canActivate() {
@@ -127,7 +132,7 @@ describe.skipIf(!existsSync(path.join(FIXTURE, 'aurelia-router')))('the guard of
         return false;
       }
     }
-    const app = await realRouter({ routes: ROUTES, pages: { ...PAGES, invoices: InvoiceList } });
+    const app = await realRouter({ routes: ROUTES, pages: { ...PAGES, invoices: InvoiceList }, slots });
     router = app.router;
     await app.go('');
     expect(await app.go('invoices')).toMatchObject({ kind: 'cancel', guard: 'canActivate of InvoiceList' });
@@ -171,6 +176,12 @@ describe.skipIf(!existsSync(path.join(FIXTURE, 'aurelia-router')))('the guard of
     expect(await child.go('shop/invoices')).toMatchObject({ kind: 'cancel', guard: 'canActivate of InvoiceList' });
     const both = await realRouter(shop(InvoiceList, () => true));
     expect(await both.go('shop/invoices')).toMatchObject({ kind: 'cancel', guard: undefined });
+  });
+
+  it('names the last guard of a chain through a child router', async () => {
+    const options = shop(await redirecting('bills'), undefined, [route('', 'orders'), route('invoices'), route('bills')]);
+    const { go } = await realRouter({ ...options, pages: { ...options.pages, bills: await redirecting('', 'BillList') } });
+    expect(await go('shop/invoices')).toMatchObject({ kind: 'end', guard: 'canActivate of BillList', from: '/shop/invoices' });
   });
 
   it('does not count a parent page that stays', async () => {
@@ -311,22 +322,96 @@ describe.skipIf(!existsSync(path.join(FIXTURE, 'aurelia-router')))('the guard of
   });
 
   it.each([
-    ['a redirect route led to the page with the guard', 'old', { route: 'old', redirect: 'invoices' }, 'orders'],
-    ['the guard led to a redirect route', 'invoices', { route: 'old', redirect: 'orders' }, 'old'],
-    ['two guards redirected', 'bills', route('bills'), 'orders'],
-  ])('names nobody when %s', async (_, url, extra, target) => {
-    const pages = { ...PAGES, invoices: await redirecting(target), bills: await redirecting('invoices') };
+    ['the guard, after a redirect route', 'old', { route: 'old', redirect: 'invoices' }, 'orders', 'canActivate of InvoiceList'],
+    ['nobody, when the guard led to a redirect route', 'invoices', { route: 'old', redirect: 'orders' }, 'old', undefined],
+    ['the second of two guards that redirected', 'bills', route('bills'), 'orders', 'canActivate of InvoiceList'],
+  ])('names %s', async (_, url, extra, target, guard) => {
+    const pages = { ...PAGES, invoices: await redirecting(target), bills: await redirecting('invoices', 'BillList') };
     const { go } = await realRouter({ routes: [...ROUTES, extra], pages });
-    expect(await go(url)).toEqual({ kind: 'end', instructions: 'orders', guard: undefined, from: `/${url}` });
+    expect(await go(url)).toEqual({ kind: 'end', instructions: 'orders', guard, from: `/${url}` });
+    expect((await go('')).guard).toBeUndefined();
+    expect((await go(url)).guard).toBe(guard);
   });
 
-  it('names nobody when a guard redirected to a page whose guard, or a later step, stopped the navigation', async () => {
-    const guards = await realRouter({ routes: [...ROUTES, route('bills')], pages: { ...PAGES, bills: await redirecting('invoices') } });
-    await guards.go('');
-    expect(await guards.go('bills')).toMatchObject({ kind: 'cancel', guard: undefined });
-    for (const slot of ['preActivate', 'postRender']) {
-      const later = await realRouter({ routes: ROUTES, pages: { ...PAGES, invoices: await redirecting() }, slots: { [slot]: [RoleStep] } });
-      expect(await later.go('invoices')).toMatchObject({ kind: 'cancel', guard: undefined });
+  it.each([
+    ['a guard', route('bills')],
+    ['a redirect route', { route: 'bills', redirect: 'invoices' }],
+  ])('names the canActivate that says no after %s led to its page', async (_, bills) => {
+    const { go } = await realRouter({ routes: [...ROUTES, bills], pages: { ...PAGES, bills: await redirecting('invoices', 'BillList') } });
+    await go('');
+    expect(await go('bills')).toMatchObject({ kind: 'cancel', instructions: 'bills', guard: 'canActivate of InvoiceList' });
+  });
+
+  it('names the authorize step that redirected last, after a redirect route', async () => {
+    const { Redirect } = await load('aurelia-router');
+    class LoginStep {
+      run({ config }: any, next: any) {
+        return config.name === 'orders' ? next.cancel(new Redirect('login')) : next();
+      }
+    }
+    const { go } = await realRouter({ routes: [{ route: '', redirect: 'orders' }, route('orders'), route('login')], pages: { orders: Orders, login: class Login {} }, steps: [LoginStep] });
+    expect(await go('')).toEqual({ kind: 'end', instructions: 'login', guard: 'authorize of LoginStep', from: '/' });
+  });
+
+  it('names nobody when a guard redirected and a later step stopped the second navigation', async () => {
+    for (const slot of ['preActivate', 'preRender', 'postRender']) {
+      const { go } = await realRouter({ routes: ROUTES, pages: { ...PAGES, invoices: await redirecting() }, slots: { [slot]: [RoleStep] } });
+      expect(await go('invoices')).toMatchObject({ kind: 'cancel', guard: undefined });
+    }
+  });
+
+  it('names the canDeactivate that redirects and then refuses the target too', async () => {
+    const { Redirect } = await load('aurelia-router');
+    const Home = refuses('Home', ({ config }) => config.name !== 'orders' && new Redirect('orders'));
+    const { go } = await realRouter({ routes: ROUTES, pages: { ...PAGES, home: Home } });
+    await go('');
+    expect(await go('invoices')).toMatchObject({ kind: 'cancel', guard: 'canDeactivate of Home' });
+  });
+
+  it('names a guard whose redirect leads nowhere, and the last of an endless chain', async () => {
+    const same = await realRouter({ routes: ROUTES, pages: { ...PAGES, invoices: await redirecting('') } });
+    same.router.history.navigate = () => false;
+    void same.router.loadUrl('invoices');
+    await new Promise((resolve) => same.router.events.subscribeOnce('router:navigation:complete', resolve));
+    expect(same.events.at(-1)).toMatchObject({ channel: 'au:router:navigation-cancel', guard: 'canActivate of InvoiceList' });
+    const endless = await realRouter({ routes: ROUTES, pages: { ...PAGES, orders: await redirecting('invoices', 'OrderList'), invoices: await redirecting() } });
+    expect(await endless.go('orders')).toMatchObject({ kind: 'cancel', guard: 'canActivate of OrderList' });
+  });
+
+  it('does not name a guard for a page that its target opened itself', async () => {
+    let router: any;
+    let next = 'orders';
+    class BillList {
+      activate() {
+        void router.navigate(next);
+      }
+    }
+    const pages = { ...PAGES, start: await redirecting('bills', 'Start'), bills: BillList, orders: Orders };
+    const app = await realRouter({ routes: [...ROUTES, route('start'), route('bills')], pages });
+    router = app.router;
+    expect(await app.go('start')).toEqual({ kind: 'end', instructions: 'orders', guard: undefined, from: '/start' });
+    next = 'invoices';
+    expect(await app.go('start')).toEqual({ kind: 'end', instructions: 'bills', guard: 'canActivate of Start', from: '/start' });
+  });
+
+  it('leaves the answer of a pipeline to the router, also when a step gives none', async () => {
+    const answers = [() => undefined, () => false, () => true, async () => false, async () => 'no', () => Promise.reject(new Error('broken'))];
+    for (const answer of answers) {
+      class BrokenStep {
+        run() {
+          return answer();
+        }
+      }
+      const options = { routes: ROUTES, pages: PAGES, steps: [BrokenStep] };
+      const outcome = async (late: boolean) => {
+        const { go, router } = await realRouter({ ...options, late });
+        let result: any;
+        router.events.subscribe('router:navigation:error', (args: any) => (result = args.result));
+        const { guard } = await go('orders');
+        expect(guard).toBeUndefined();
+        return String(result.output);
+      };
+      expect(await outcome(false)).toBe(await outcome(true));
     }
   });
 

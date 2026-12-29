@@ -6,6 +6,7 @@ import { createPerformanceTrack } from '@/hook/performance-track';
 import { createProfiler } from '@/hook/profiler';
 import { sanitizeForTransport } from '@/hook/sanitize';
 import type { PageLoad, ProfileSnapshotV3, TimelineLayer, TimelineRow, TimelineSnapshot } from '@/shared/types';
+import { v1Pipeline } from './helpers';
 
 const ALL: TimelineLayer[] = ['events', 'event-bus', 'navigation', 'errors'];
 
@@ -1503,19 +1504,19 @@ describe('performance track: Aurelia 1', () => {
     expect(s.rows()).toHaveLength(0);
   });
 
-  it('keeps the guard of a cancelled aurelia-router navigation in its row', () => {
+  it('keeps the guard of a cancelled aurelia-router navigation in its row', async () => {
     const s = setupV1Router();
     class RoleStep {}
     const slot = (slotName: string, steps: unknown[] = []) => ({ slotName, steps });
     s.router.pipelineProvider = {
       steps: [0, 0, 0, slot('authorize', [RoleStep]), 0, slot('preActivate')],
-      createPipeline: () => ({ steps: Array.from({ length: 6 }, () => () => {}) }),
+      createPipeline: () => v1Pipeline(Array.from({ length: 6 }, (_, i) => (_instruction, next) => (i < 3 ? next() : { completed: false }))),
     };
     s.record(['navigation']);
     const requested = s.instruction('users/1');
     s.ea.publish('router:navigation:processing', { instruction: requested });
-    s.router.pipelineProvider.createPipeline(true).steps[3](requested);
-    s.ea.publish('router:navigation:canceled', { instruction: requested, result: { completed: false } });
+    const result = await s.router.pipelineProvider.createPipeline(true).run(requested);
+    s.ea.publish('router:navigation:canceled', { instruction: requested, result });
     expect(s.rows().at(-1)).toMatchObject({ layer: 'navigation', payload: { guard: 'authorize of RoleStep' } });
   });
 

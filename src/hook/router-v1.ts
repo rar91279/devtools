@@ -180,8 +180,10 @@ function errorText(output: any): string {
   }
 }
 
-/** By router, for each pipeline since the last start (a redirect runs one more): the guard it reached, 1 for any other step, 0 once nothing can stop it */
-const outcomes = new WeakMap<object, Array<string | 0 | 1>>();
+/** By router, since the last start: the guard whose redirect the next pipeline follows, and the one that led to the page the last completed pipeline showed */
+const redirects = new WeakMap<object, { next?: string; led?: string }>();
+/** The guard each stopped pipeline reached last, by the pipeline's result, which the router publishes */
+const stoppedBy = new WeakMap<object, string>();
 
 /** The view-models whose canActivate the router asks: pages that come (replace), and pages that stay when their hooks run again (invoke-lifecycle) */
 const askedPages = (instruction: any): any[] =>
@@ -201,31 +203,42 @@ const leavingPages = (viewPorts: any, parentGoes?: boolean): any[] =>
     ];
   });
 
-/** The router says only "canceled", so each pipeline notes the step it reached last */
+/** The router says only "canceled", so each pipeline notes the guard it reached last, and none once it is past the guards */
 function watchPipelines(router: Router): void {
   const provider = router?.pipelineProvider;
   const { steps, createPipeline } = provider ?? {};
   // plan, canDeactivate, load, authorize, canActivate, preActivate: with other steps nobody can tell who stopped a navigation
   if (steps?.[3]?.slotName !== 'authorize' || steps[5]?.slotName !== 'preActivate') return;
-  if (!outcomes.has(router)) {
+  if (!redirects.has(router)) {
     provider.createPipeline = (asksToLeave?: boolean) => {
       const pipeline = createPipeline.call(provider, asksToLeave);
-      const all = outcomes.get(router)!;
-      const own = all.length;
+      const { run } = pipeline;
       const authorize = steps[3].steps;
-      pipeline.steps = pipeline.steps.map((step: any, index: number, { length }: any[]) => (instruction: any, next: any) => {
+      let guard: string | undefined;
+      pipeline.steps = pipeline.steps.map((step: any, index: number) => (instruction: any, next: any) => {
         const at = index - (asksToLeave === false ? 2 : 3);
         const asked = at === authorize.length;
         const leave = index === 1 && asksToLeave !== false;
         const guards = leave ? leavingPages(instruction.plan) : asked ? askedPages(instruction) : [authorize[at]];
         const Type = guards.length === 1 && classOf(guards[0]);
-        all[own] = Type && Type !== Object && Type.name ? `${leave ? 'canDeactivate' : asked ? 'canActivate' : 'authorize'} of ${Type.name}` : index + 1 < length || steps[10]?.steps[0] ? 1 : 0;
+        guard = Type && Type !== Object && Type.name ? `${leave ? 'canDeactivate' : asked ? 'canActivate' : 'authorize'} of ${Type.name}` : undefined;
         return step(instruction, next);
       });
+      pipeline.run = (instruction: any) => {
+        const running = run.call(pipeline, instruction);
+        // beside the router's own handlers, which get the promise as it is; a step can also answer without a result
+        running?.then?.((result: any) => {
+          const trail = redirects.get(router)!;
+          if (result?.completed) trail.led = trail.next;
+          else if (guard) stoppedBy.set(result, guard);
+          trail.next = result?.output?.navigate && guard;
+        })?.then(null, () => {});
+        return running;
+      };
       return pipeline;
     };
   }
-  outcomes.set(router, []);
+  redirects.set(router, {});
 }
 
 /** The au:router:navigation-* event for a v1 router publish; null for complete and child:complete. */
@@ -245,9 +258,8 @@ export function v1NavigationEvent(v1Kind: string, args: any): RouterNavigationEv
     const output = args?.result?.output;
     event.error = errorText(output);
   }
-  const [guard, inside, more] = outcomes.get(instruction?.router) ?? [];
-  // a navigation that ran inside this one can have been stopped itself, unless it arrived
-  if (isString(guard) && more == null && (event.redirectedFrom || (kind === 'cancel' && !inside))) event.guard = guard;
+  const guard = event.redirectedFrom ? redirects.get(instruction.router)?.led : kind === 'cancel' && stoppedBy.get(args.result);
+  if (guard) event.guard = guard;
   return event;
 }
 

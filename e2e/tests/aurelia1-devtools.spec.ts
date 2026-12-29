@@ -707,6 +707,24 @@ test.describe('Aurelia 1 in real DevTools', () => {
     panel.close();
   });
 
+  test('Router names the guard behind a redirect route', async () => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(`${V1_URL}?chain`);
+    await expect(app.locator('.home-page')).toBeVisible();
+    const panel = await openPanel(port, app, ['getRouterSnapshot']);
+    await showTab(panel, 'Router');
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-router .navigate-input')`), { timeout: 10000 }).toBe(true);
+    await panel.eval(`(() => { const input = document.querySelector('#panel-router .navigate-input'); input.value = '/old-locked'; input.dispatchEvent(new Event('input')); return true; })()`);
+    const go = `[...document.querySelectorAll('#panel-router button')].find((b) => b.textContent.trim() === 'Go')`;
+    await expect.poll(() => panel.eval<boolean>(`!!${go} && !${go}.disabled`)).toBe(true);
+    await panel.eval(`(${go}.click(), true)`);
+    await showTab(panel, 'History');
+    const rows = `[...document.querySelectorAll('#panel-history [role="option"]')].map((el) => el.textContent.replace(/\\s+/g, ' ').trim())`;
+    await expect.poll(() => panel.eval<string[]>(rows), { timeout: 10000 }).toContainEqual(expect.stringMatching(/\/old-locked cancelled by canActivate of UserDetail$/));
+    await expect(app.locator('.home-page')).toBeVisible();
+    panel.close();
+  });
+
   test('Router and an agent name the page that refuses to leave', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(`${V1_URL}draft?unsaved`);

@@ -19,6 +19,8 @@ const cachedOn = new URLSearchParams(location.search).has('cached');
 const numberOn = new URLSearchParams(location.search).has('number');
 // ?unsaved adds the route /draft, whose page refuses to leave while its changes are not saved
 const unsavedOn = new URLSearchParams(location.search).has('unsaved');
+// ?chain adds the route /old-locked, which redirects to a page whose guard says no
+const chainOn = new URLSearchParams(location.search).has('chain');
 const collectionsOn = new URLSearchParams(location.search).has('collections');
 const stressRows = (on) => (on ? Array.from({ length: 200 }, (_, i) => i) : []);
 
@@ -116,6 +118,7 @@ export class App {
         : []),
       ...(numberOn ? [{ route: 'number', name: 'number', moduleId: PLATFORM.moduleName('pages/number-page'), title: 'Number' }] : []),
       ...(unsavedOn ? [{ route: 'draft', name: 'draft', moduleId: PLATFORM.moduleName('pages/draft-page'), title: 'Draft' }] : []),
+      ...(chainOn ? [{ route: 'old-locked', redirect: 'users/locked' }] : []),
       ...(pluginOn ? [{ route: 'plugin-demo', name: 'plugin-demo', moduleId: PLATFORM.moduleName('pages/plugin-demo'), title: 'Plugins demo' }] : []),
     ]);
     this.router = router;
