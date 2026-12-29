@@ -46,7 +46,7 @@
             </label>
             <label class="setting">
               <input type="checkbox" checked.to-view="treeHide.framework" change.trigger="emitTreeHide('framework', $event)">
-              Hide framework elements (au-viewport, au-compose, au-slot)
+              Hide framework elements (router-view, au-viewport, au-compose, au-slot)
             </label>
             <div class="setting setting-rule">
               <label class="setting">
@@ -157,8 +157,9 @@
         </div>
         <label if.bind="isCustomEditor" class="setting setting-field">
           URL template
-          <input type="text" id.bind="templateFieldId" spellcheck="false" autocomplete="off" value.to-view="editor.template" aria-invalid.bind="templateInvalid || null" title.bind="templateTitle" aria-describedby="editor-hint" change.trigger="emitEditorTemplate($event)">
+          <input type="text" id.bind="templateFieldId" spellcheck="false" autocomplete="off" value.to-view="editor.template" aria-invalid.bind="templateInvalid || null" aria-describedby="editor-hint" change.trigger="emitEditorTemplate($event)">
         </label>
+        <p if.bind="isCustomEditor && templateInvalid" class="setting-hint notice-error" role="alert">${invalidTemplate}</p>
         <p if.bind="editorHint" id="editor-hint" class="setting-hint">${editorHint}</p>
       </fieldset>
     </div>

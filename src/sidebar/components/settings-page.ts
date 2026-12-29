@@ -81,6 +81,7 @@ export class SettingsPage {
   readonly hideKeysFieldId = HIDE_KEYS_FIELD_ID;
   readonly hideKeysHint = HIDE_KEYS_HINT;
   readonly invalidHideKeys = INVALID_HIDE_KEYS;
+  readonly invalidTemplate = INVALID_TEMPLATE;
   hideKeysInvalid = false;
   readonly agentActionsFieldId = AGENT_ACTIONS_FIELD_ID;
   readonly agentActionsLabel = AGENT_ACTIONS_LABEL;
@@ -288,10 +289,6 @@ export class SettingsPage {
     return this.editor?.preset === 'jetbrains' ? JETBRAINS_HINT : null;
   }
 
-  get templateTitle(): string | null {
-    return this.templateInvalid ? INVALID_TEMPLATE : null;
-  }
-
   get rootLabel(): string {
     return this.editorOrigin ? `Project root for ${new URL(this.editorOrigin).host}` : 'Project root';
   }
@@ -356,7 +353,10 @@ export class SettingsPage {
   }
 
   emitBufferSize(event: Event): void {
-    this.emit('bufferSize', Number((event.target as HTMLInputElement).value));
+    const input = event.target as HTMLInputElement;
+    if (input.value) this.emit('bufferSize', Number(input.value));
+    // a value that is refused or corrected to the current one changes no binding
+    queueTask(() => (input.value = String(this.bufferSize)));
   }
 
   emit(key: SettingKey, value: SettingValue): void {

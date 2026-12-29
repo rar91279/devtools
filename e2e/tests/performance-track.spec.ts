@@ -81,7 +81,7 @@ test.describe('Performance track', () => {
       await expect(checkbox).not.toBeChecked();
       await expect(checkbox).toHaveAccessibleDescription(/Show custom tracks/);
       const boxes = page.getByRole('region', { name: 'Settings' }).getByRole('checkbox');
-      const tree = ['Hide template controllers (if, repeat, with…)', 'Hide custom attributes', 'Hide framework elements (au-viewport, au-compose, au-slot)', 'Hide components whose name matches', 'Show hidden (cached) components'];
+      const tree = ['Hide template controllers (if, repeat, with…)', 'Hide custom attributes', 'Hide framework elements (router-view, au-viewport, au-compose, au-slot)', 'Hide components whose name matches', 'Show hidden (cached) components'];
       const AGENTS = 'Let AI agents change the app';
       const recording = ['Track updates', 'Outline updates on the page', SETTING];
       const order = surface === 'panel.html'

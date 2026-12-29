@@ -482,6 +482,22 @@ describe('settings-page timeline limit', () => {
     await stop(true);
   });
 
+  it('shows the limit in use after each corrected value, and an emptied field changes nothing', async () => {
+    const onChange = mock();
+    const { appHost, component, stop } = await renderWithBuffer(onChange);
+    onChange.mockImplementation((_key: string, value: number) => (component.bufferSize = Math.max(50, value)));
+    const input = field(appHost)!;
+    const enter = async (value: string) => {
+      input.value = value;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+      await tasksSettled();
+      return input.value;
+    };
+    expect([await enter(''), await enter('9'), await enter('7'), await enter('')]).toEqual(['500', '50', '50', '50']);
+    expect(onChange.mock.calls).toEqual([['bufferSize', 9], ['bufferSize', 7]]);
+    await stop(true);
+  });
+
   it('moves focus to a given field while open', async () => {
     const { appHost, component, stop } = await renderWithBuffer();
     component.page!.focus('timeline-buffer-size');
@@ -682,7 +698,7 @@ describe('settings-page components tree group', () => {
     expect(boxes.map((l) => l.textContent!.trim())).toEqual([
       'Hide template controllers (if, repeat, with…)',
       'Hide custom attributes',
-      'Hide framework elements (au-viewport, au-compose, au-slot)',
+      'Hide framework elements (router-view, au-viewport, au-compose, au-slot)',
       'Hide components whose name matches',
       'Show hidden (cached) components',
     ]);
@@ -1135,11 +1151,12 @@ describe('settings-page editor group', () => {
     change(template, 'myeditor://open');
     await tasksSettled();
     expect(template.getAttribute('aria-invalid')).toBe('true');
-    expect(template.getAttribute('title')).toBe('The template needs {path} or {relativePath}');
+    const message = () => group(appHost).querySelector('.notice-error[role="alert"]')?.textContent ?? null;
+    expect(message()).toBe('The template needs {path} or {relativePath}');
     expect(onChange).not.toHaveBeenCalled();
     change(template, 'myeditor://open?f={path}');
     await tasksSettled();
-    expect(template.getAttribute('aria-invalid')).toBeNull();
+    expect([template.getAttribute('aria-invalid'), message()]).toEqual([null, null]);
     expect(onChange).toHaveBeenLastCalledWith('editor', { root: 'C:/a', preset: 'custom', template: 'myeditor://open?f={path}' });
     await stop(true);
   });
