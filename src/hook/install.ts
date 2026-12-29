@@ -35,7 +35,7 @@ import { createConsoleFormatter } from './console-formatter';
 import { createPropertyWatch } from './property-watch';
 import { isOwnWrite } from './own-write';
 import { createBindingOwners } from './binding-owners';
-import { createUpdateHighlighter, valueText } from './updates';
+import { createUpdateHighlighter, resultOf, valueText } from './updates';
 import { createProfiler } from './profiler';
 import { createMemory } from './memory';
 import { createLeakCheck } from './leaks';
@@ -641,7 +641,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       delete asked[what];
     },
     // read-only page access for the on-demand build/hook-plugins.js, so it shares the tree's component ids
-    pluginKit: (): PluginKit => ({ appRecords, getInstanceId, listen, record: timeline.recordPlugin, callerStack, componentName, createPatches, elementLabel, eventAggregatorOf, i18nService, isValidationController, namesSecret, previewHolds, registeredInstance, v1Instance, v1Records, v1Roots, valueText, viewsOf, walkRendered, walkV1Controllers }),
+    pluginKit: (): PluginKit => ({ appRecords, getInstanceId, listen, record: timeline.recordPlugin, callerStack, componentName, createPatches, elementLabel, eventAggregatorOf, i18nService, isValidationController, namesSecret, previewHolds, registeredInstance, resultOf, v1Instance, v1Records, v1Roots, valueText, viewsOf, walkRendered, walkV1Controllers }),
     getPluginPanels: plugins.panels,
     getPluginSections: plugins.sections,
     runPluginAction: plugins.runAction,

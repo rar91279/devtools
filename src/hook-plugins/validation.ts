@@ -45,9 +45,9 @@ const typeName = (value: any): string => String(value?.$controller?.definition?.
 
 interface Found { id: string; componentId: string; component: string; property: string; viewModel: any; controller: any; version: 1 | 2 }
 
-type ValidationKit = Pick<PluginKit, 'appRecords' | 'componentName' | 'elementLabel' | 'getInstanceId' | 'isValidationController' | 'v1Roots' | 'valueText' | 'viewsOf' | 'walkRendered' | 'walkV1Controllers'>;
+type ValidationKit = Pick<PluginKit, 'appRecords' | 'componentName' | 'elementLabel' | 'getInstanceId' | 'isValidationController' | 'resultOf' | 'v1Roots' | 'valueText' | 'viewsOf' | 'walkRendered' | 'walkV1Controllers'>;
 
-export function validationTools({ appRecords, componentName, elementLabel, getInstanceId, isValidationController, v1Roots, valueText, viewsOf, walkRendered, walkV1Controllers }: ValidationKit) {
+export function validationTools({ appRecords, componentName, elementLabel, getInstanceId, isValidationController, resultOf, v1Roots, valueText, viewsOf, walkRendered, walkV1Controllers }: ValidationKit) {
   let revealed: WeakRef<Element>[] = [];
   // what the tab last read, so a poll compares the results without a walk through the app
   let known: WeakRef<object>[] = [];
@@ -79,7 +79,7 @@ export function validationTools({ appRecords, componentName, elementLabel, getIn
       const viewModel = owner.viewModel;
       if (!viewModel || typeof viewModel !== 'object') continue;
       for (const property of keysOf(viewModel)) {
-        const controller = viewModel[property];
+        const controller = resultOf ? resultOf(viewModel, property) : viewModel[property];
         if (!isValidationController(controller)) continue;
         const componentId = getInstanceId(owner);
         found.push({ id: `${componentId}:${property}`, componentId, component: componentName(owner), property, viewModel, controller, version });

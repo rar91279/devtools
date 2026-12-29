@@ -68,6 +68,13 @@ describe('slow interactions', () => {
     ]);
   });
 
+  it('says no presentation below 0 when the browser rounds the duration down', () => {
+    const interactions = setup();
+    interactions.start();
+    FakeObserver.of('event').emit([event({ processingEnd: 413 })]);
+    expect(interactions.stop()[0].presentation).toBe(0);
+  });
+
   it('groups entries by interaction id and keeps the longest', () => {
     const interactions = setup();
     interactions.start();

@@ -62,7 +62,7 @@ const hold = (value: unknown): Held =>
   isString(value) ? value.slice(0, HELD_STRING_MAX) : isObject(value) ? { ref: new WeakRef(value as object) } : value;
 
 /** What an object or element holds under a key, or what a text node says, without running a getter of the app. Of an element the attribute comes first, or the property */
-const resultOf = (target: any, key: string, property?: boolean): unknown => {
+export const resultOf = (target: any, key: string, property?: boolean): unknown => {
   if (!ownDesc(target, key)) {
     if (target.nodeType === 3) return target.data;
     // a web component's properties are the app's

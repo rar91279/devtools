@@ -1,3 +1,4 @@
+import { maxOf } from './natives';
 import type { InteractionScript, LongFrame, SlowInteraction } from '../shared/types';
 
 interface Observer {
@@ -72,7 +73,8 @@ export function createInteractions(page: InteractionPage, ownerOf: OwnerOf) {
           duration: entry.duration,
           inputDelay: entry.processingStart - entry.startTime,
           processing: entry.processingEnd - entry.processingStart,
-          presentation: entry.startTime + entry.duration - entry.processingEnd,
+          // the browser rounds duration to 8 ms
+          presentation: maxOf(0, entry.startTime + entry.duration - entry.processingEnd),
         },
       });
     }

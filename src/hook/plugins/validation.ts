@@ -1,5 +1,6 @@
 import type { PluginContext, PluginRegistration } from '../plugins';
 import { isArray, isFunction, keysOf } from '../natives';
+import { resultOf } from '../updates';
 import { NOT_VALIDATED } from '../../shared/validation-text';
 
 export const isValidationController = (value: any): boolean =>
@@ -7,7 +8,7 @@ export const isValidationController = (value: any): boolean =>
 
 export function findValidationController(viewModel: object): any {
   for (const key of keysOf(viewModel)) {
-    const value = (viewModel as Record<string, unknown>)[key];
+    const value = resultOf(viewModel, key);
     if (isValidationController(value)) return value;
   }
   return undefined;

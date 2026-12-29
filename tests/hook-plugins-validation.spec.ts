@@ -4,6 +4,7 @@ import path from 'node:path';
 import { computed, DI, IObserverLocator, IPlatform, observable, PLATFORM, Registration } from 'aurelia';
 import { DirtyChecker } from '@aurelia/runtime';
 import { validationTools, MAX_CONTROLLERS, MAX_FIELDS } from '@/hook-plugins/validation';
+import { findValidationController } from '@/hook/plugins/validation';
 import type { AppRecord } from '@/hook/apps';
 import { KIT_HELPERS } from './plugin-kit';
 
@@ -164,6 +165,32 @@ describe('validationSnapshot on Aurelia 2', () => {
 
   it('answers no controller when no app is on the page', () => {
     expect(validationTools(kitFor([])).validationSnapshot()).toEqual({ version: 2, controllers: [], more: 0, orphans: [] });
+  });
+});
+
+describe('finding the controller', () => {
+  const read = (define: (vm: any) => void, kit: object = {}) => {
+    const { root, vm } = v2Page();
+    define(vm);
+    return [validationTools({ ...kitFor([v2Record(root)]), ...kit }).validationSnapshot().controllers.map((row) => row.property), findValidationController(vm) === undefined];
+  };
+
+  it('runs no getter of the app that is an own property', () => {
+    const get = mock(() => 1);
+    expect(read((vm) => Object.defineProperty(vm, 'total', { get, enumerable: true }))).toEqual([['validation'], false]);
+    expect(get).not.toHaveBeenCalled();
+  });
+
+  it('finds a controller whose property a template observes', () => {
+    const observe = (vm: any) => {
+      DI.createContainer().register(Registration.instance(IPlatform, PLATFORM), DirtyChecker).get(IObserverLocator).getObserver(vm, 'validation').subscribe({ handleChange() {} });
+      expect(Object.getOwnPropertyDescriptor(vm, 'validation')!.get).toBeFunction();
+    };
+    expect(read(observe)).toEqual([['validation'], false]);
+  });
+
+  it('still finds it with the hook of an older build', () => {
+    expect(read(() => {}, { resultOf: undefined })).toEqual([['validation'], false]);
   });
 });
 

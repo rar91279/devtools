@@ -26,6 +26,10 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 - **Profiler**, the *Events* track of Chrome's Performance panel and *Updates* name an action that a template dispatches as the Timeline does, `click → dispatch increment`, also when its type stands far behind in the expression. A comparison still finds the activity in a file that an older version saved. Aurelia 1 and 2.
 
+- **Validation**: the tab and the section in the inspector no longer run a getter of your app while they look for controllers. Aurelia 1 and 2.
+
+- **Profiler**: a slow interaction no longer reads "presentation -1 ms".
+
 - **Errors**: an `async` event handler that fails later also names the component whose template holds it, in Problems, in the Timeline and for agents. The page still reports the rejection itself. Aurelia 1 and 2.
 
 - **Check for leaks**: on Aurelia 2 a component that an open dialog keeps in a cached `if` is listed under *Kept for reuse by Aurelia*, no longer as a leak, as on Aurelia 1 before. When removed components are left after the usual garbage collections, the check collects once more before it reports; what is still in memory is still reported. Agents get the same.
