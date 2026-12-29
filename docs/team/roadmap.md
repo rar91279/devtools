@@ -663,3 +663,52 @@ Room at the start: `hook.js` 259,924 of 260,000, `hook-plugins.js` 19,995 of 20,
 ### Not taken
 
 Rows that wait for the user (a new dependency for a fixture, `CLAUDE.md`, `.gitattributes`, a manifest permission for Vite on another address, a watch that comes back on an unobserved field), rows with "no fix planned", and wishes nobody checked.
+
+## Next: round 102
+
+The user asked on 2026-12-29 for the next round and chose all six groups of the proposal, the agent answers too. The rows come from `backlog.md`, mostly "Not in this round" and "Found by the QA" of rounds 100 and 101 and "Aurelia 1 layouts, dialogs and the event aggregator"; each row there has the details.
+
+Built in groups, as in round 101: a checkpoint after each group (unit tests, lint, build, byte bars, `openspec validate`, a review of the group's commits), no browser tests before the end, one QA at the end.
+
+Room at the start: `hook.js` 259,971 of 260,000, `hook-plugins.js` 19,977 of 20,000, `hook-agents.js` 29,953 of 30,000, `prehook.js` 3,702 of 4,096. No bar is raised, so item 1 decides how many of the others fit. If not all fit, they count in this order: 4, 6, 2, 3, 5, 7, 8, 11, 12.
+
+### Build order
+
+**Group 1, room.** Checkpoint after 1.
+
+- **1. Room in the page scripts.** `hook-room-102`, M. Merge repeated code with the same behaviour in all three scripts, measured before and after. No function goes, not even for agents. The planner measures what the other items need and sets the aim.
+
+**Group 2, wrong or misleading answers.** Checkpoint after 5.
+
+- **2. The selection after an iframe reload.** `iframe-reload-selection`, S. When only the selected iframe reloads, Components finds the component by its path or selects nothing, as after a reload of the page, and the picker stops.
+- **3. A reloading iframe is not gone.** `iframe-reload-not-gone`, S. An iframe without a document for a moment does not count as removed; one that is really removed still does.
+- **4. No false leak for cached Aurelia 1 content.** `v1-cached-no-leak`, M. A layout with `view-cache` and its page while they wait in the cache, and the default content of a slot in a hidden cached `if`. Both were only read in the code: prove them first. A planted leak is still found.
+- **5. Sources of a `@computed` getter.** `computed-getter-sources`, S. *Sources* finds a getter that nothing has observed yet, and the app's getter, not the wrapper of Aurelia. It observes nothing for it and runs no getter.
+
+**Group 3, Aurelia 1.** Checkpoint after 8.
+
+- **6. `canDeactivate` has a name.** `v1-can-deactivate-named`, S. For the Router tab and agents, by the rule of round 101: only when one alone can have done it.
+- **7. The guard behind a redirect that led to another one.** `v1-redirect-chain-guard`, S. Each step is matched with the result of its own pipeline.
+- **8. Bindings in the default content of a slot.** `v1-slot-content-bindings`, S. Reactivity, Template and "Its bindings" list them.
+
+**Group 4, daily use and agents.** Checkpoint after 12.
+
+- **9. Editor reads scripts once.** `editor-scripts-once`, S. Without a source map a second click does not read all scripts again; after a reload or a new script it does. The way of round 101 for a Vite page stays right.
+- **10. A key opens a row of the property list.** `property-row-key`, S. → opens and ← closes, as in the component tree. Nothing new is visible, except the entry in the shortcut list.
+- **11. Texts in agent rows are cut.** `agent-row-texts-cut`, S. The text of a warning, an error or a plugin shares a limit with the payloads and says `truncated`; hidden values are hidden before the cut.
+- **12. Agents get two answers of the panel.** `agent-two-answers`, S. "Most time in" of a long frame, and the value of a validation error with the rules of *Hide values*.
+
+**Group 5, steady tests and a true backlog.** Checkpoint after 14.
+
+- **13. Six unsteady browser tests.** `steady-browser-tests`, M. Each passed on a second try. Find the cause of each by reading test and product; a fault of the product is fixed there, with a unit test, and never hidden behind a longer wait.
+  - `profiler.spec.ts` "Ctrl+E records only while the Profiler tab is shown": the first key press after opening the panel did nothing (own Linux run).
+  - `aurelia1-devtools.spec.ts` "Close dialog and Record in the i18n tab" (once on Windows).
+  - `exclude-rules-devtools.spec.ts:77`: one `click` row where none was expected after a reload on Aurelia 2 (GitHub).
+  - `messaging-devtools.spec.ts:143`: no row `counter:changed` within 10 s after a reload of the page (GitHub).
+  - `plugins-devtools.spec.ts:160`: the row `fixture-dialog` is still in the tree 5 s after the dialog closed (GitHub).
+  - `open-in-editor-devtools.spec.ts:410`: *Pick* is still pressed 5 s after a Shift+click on Aurelia 2 (GitHub).
+- **14. A true backlog.** `backlog-true`, S. Close rows that are done, merged into another or wrong, each with the commit or the proof at HEAD; join rows that say the same. Documents only.
+
+### Not taken
+
+Rows that wait for the user (the fixture dependency ui-virtualization, a line in `CLAUDE.md`, `.gitattributes`, a manifest permission for Vite on another address, a watch that comes back on an unobserved field), rows with "no fix planned", and wishes nobody checked.
