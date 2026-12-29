@@ -523,6 +523,8 @@ test.describe('Profiler tab', () => {
   test('Ctrl+E records only while the Profiler tab is shown', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'profiler' });
     const record = profilerTab(panel).locator('button.record-btn');
+    // the key presses the shown button, and a tab that was just chosen has none until it is rendered
+    await expect(record).toBeVisible();
     await panel.keyboard.press('Control+e');
     await expect(record).toHaveAttribute('aria-pressed', 'true');
     await panel.keyboard.press('Control+e');
@@ -530,6 +532,7 @@ test.describe('Profiler tab', () => {
     await expect(profilerTab(panel)).toContainText('Nothing was recorded. Use the app while recording.');
 
     await panel.evaluate(() => ((window as any).__vm.activeTab = 'timeline'));
+    await expect(panel.locator('#panel-timeline').getByRole('button', { name: 'Record', exact: true })).toBeVisible();
     await panel.keyboard.press('Control+e');
     await expect(panel.locator('#panel-timeline').getByRole('button', { name: 'Stop', exact: true })).toBeVisible();
     expect(await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getProfilingStatus().recording)).toBe(false);
