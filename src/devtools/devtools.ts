@@ -313,6 +313,12 @@ function installHooksIfAllowed() {
   activeFrames().forEach((frame) => installIn(frame));
 }
 
+// One evaluation: the panel evaluates in the page too, and a recording it resumes in between would keep rows the settings leave out or hide
+function installSource(source: string, frame: Frame): string {
+  const settings = PREF_HOOK_CALLS.filter((row) => !frame || !row.top).map((row) => hookCall(row.method, row.args(readFlag(row.key, row.fallback))));
+  return [source, ...settings, ...(streaming ? [hookCall('setStreaming', [true])] : [])].join('\n;');
+}
+
 function installIn(frame: Frame, done: (installed: boolean) => void = () => {}) {
   // The hook bundle contains its own opt-out and already-installed guards;
   // the presence check just avoids re-evaluating the full script on every call
@@ -334,11 +340,7 @@ function installIn(frame: Frame, done: (installed: boolean) => void = () => {}) 
     };
     getPageScript('hook.js')
       .then((source) => {
-        evalIn(frame, source, () => {
-          if (streaming) evalStreaming(true, [frame]);
-          applyPrefs([frame]);
-          finish(true);
-        });
+        evalIn(frame, installSource(source, frame), () => finish(true));
       })
       .catch(() => finish(false));
   });

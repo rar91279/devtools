@@ -573,6 +573,13 @@ The hook SHALL expose `setExcludeRules(rules)`, taking a list of `ExcludeRule` (
 - **WHEN** `setExcludeRules([{ on: 'event', layer: 'events' }, { on: 'component', name: 'clock' }, 'x'])` is called
 - **THEN** only the `clock` component rule applies
 
+### Requirement: Settings come with the hook
+The DevTools page SHALL install the hook, apply the stored settings (exclude rules and *Hide values* among them) and turn streaming on in one evaluation per frame, so a recording that a surface resumes in a new document never keeps a row that the settings leave out or a value that they hide.
+
+#### Scenario: Reload with an exclude rule [unit]
+- **WHEN** an exclude rule and a hide pattern are stored, the panel is shown and the page loads a new document
+- **THEN** one evaluation holds the hook, then `setHideKeys`, `setExcludeRules` and `setStreaming(true)`, and no other evaluation carries them
+
 ### Requirement: Exclude rules before the buffer
 A Timeline row whose layer and title match an event rule, or whose component name matches a component rule, SHALL NOT be stored, emitted, counted against the buffer or used as a cause, on Aurelia 1 and Aurelia 2. Rows recorded before the rule SHALL stay.
 

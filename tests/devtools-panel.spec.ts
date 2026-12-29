@@ -249,9 +249,9 @@ describe('devtools page: streaming follows visibility', () => {
     await new Promise((r) => setTimeout(r, 0));
 
     const expressions = chrome.devtools.inspectedWindow.eval.mock.calls.map((call: unknown[]) => String(call[0]));
-    const sourceAt = expressions.indexOf('HOOK_SOURCE');
+    const sourceAt = expressions.findIndex((e: string) => e.startsWith('HOOK_SOURCE'));
     expect(sourceAt).toBeGreaterThan(-1);
-    expect(expressions.slice(sourceAt + 1).some((e: string) => e.includes('setStreaming(true)'))).toBe(true);
+    expect(expressions.slice(sourceAt).some((e: string) => e.includes('setStreaming(true)'))).toBe(true);
   });
 
   it('a same-document navigation keeps the hook: unchanged timeOrigin skips the reinstall check', async () => {
@@ -309,7 +309,7 @@ describe('devtools page: preferences applied to the hook', () => {
     chrome.devtools.inspectedWindow.eval.mockImplementation((expression: string, callback?: (r: unknown, e?: unknown) => void) => {
       if (expression === 'document.readyState') return;
       if (expression.includes('__au_devtools_installed__')) callback?.(state.installed);
-      else if (expression === 'HOOK_SOURCE') {
+      else if (expression.startsWith('HOOK_SOURCE')) {
         state.installed = true;
         callback?.(undefined);
       } else callback?.(...evalResult(expression));
@@ -353,7 +353,7 @@ describe('devtools page: preferences applied to the hook', () => {
     await importFresh('@/devtools/devtools');
     await tick();
     expect(trackCalls(chrome)).toContain('{"enabled":true}');
-    expect(chrome.devtools.inspectedWindow.eval.mock.calls.some((call: unknown[]) => call[0] === 'HOOK_SOURCE')).toBe(false);
+    expect(chrome.devtools.inspectedWindow.eval.mock.calls.some((call: unknown[]) => String(call[0]).startsWith('HOOK_SOURCE'))).toBe(false);
   });
 
   it('sends enabled false when the pref is off', async () => {
@@ -460,6 +460,27 @@ describe('devtools page: preferences applied to the hook', () => {
     localStorage.removeItem('au-devtools.hideKeys');
   });
 
+  it('a new document gets the hook, the stored settings and streaming in one step, so no row is recorded without them', async () => {
+    localStorage.setItem('au-devtools.excludeRules', JSON.stringify([{ on: 'event', layer: 'events', title: 'click' }]));
+    localStorage.setItem('au-devtools.hideKeys', 'token');
+    const { chrome, panel } = installChrome();
+    withPort(chrome);
+    const state = withHookInstall(chrome);
+    await importFresh('@/devtools/devtools');
+    panel.onShown.fire(window);
+    await tick();
+
+    state.installed = false;
+    chrome.devtools.inspectedWindow.eval.mockClear();
+    chrome.devtools.network.onNavigated.fire('http://x/');
+    await tick();
+    const steps = chrome.devtools.inspectedWindow.eval.mock.calls.map((call: unknown[]) => String(call[0])).filter((expression: string) => /HOOK_SOURCE|setExcludeRules|setHideKeys|setStreaming/.test(expression));
+    expect(steps).toHaveLength(1);
+    const at = ['HOOK_SOURCE', 'setHideKeys(', 'setExcludeRules([{"on":"event","layer":"events","title":"click"}])', 'setStreaming(true)'].map((text) => steps[0].indexOf(text));
+    expect(at).not.toContain(-1);
+    expect(at).toEqual([...at].sort((x, y) => x - y));
+  });
+
   it('sends the stored exclude rules after a hook install and on their storage change', async () => {
     const rules = [{ on: 'event', layer: 'events', title: 'input' }];
     localStorage.setItem('au-devtools.excludeRules', JSON.stringify(rules));
@@ -549,7 +570,7 @@ describe('devtools page: frames', () => {
       if (expression === 'document.readyState') return;
       calls.push([expression, frame || null]);
       if (expression.includes('__au_devtools_installed__')) callback?.(installed[frame] === true);
-      else if (expression === 'HOOK_SOURCE') {
+      else if (expression.startsWith('HOOK_SOURCE')) {
         installed[frame] = true;
         callback?.(undefined);
       } else callback?.(undefined);
@@ -577,7 +598,7 @@ describe('devtools page: frames', () => {
     calls.length = 0;
 
     expect(await select(chrome, IFRAME)).toEqual({ installed: true });
-    expect(calls.some(([expression, at]) => expression === 'HOOK_SOURCE' && at === IFRAME)).toBe(true);
+    expect(calls.some(([expression, at]) => expression.startsWith('HOOK_SOURCE') && at === IFRAME)).toBe(true);
     expect(inFrame(calls, IFRAME, /setStreaming\((true|false)\)/)).toEqual(['setStreaming(true)']);
     expect(inFrame(calls, IFRAME, /enableUpdateHighlight\((true|false), (true|false)\)/)).toEqual(['enableUpdateHighlight(true, false)']);
     expect(inFrame(calls, null, /setStreaming\((true|false)\)/)).toEqual(['setStreaming(false)']);
@@ -635,7 +656,7 @@ describe('devtools page: frames', () => {
     const read = (frameURL: string | null, reads: Array<string | null>) =>
       new Promise((resolve) => (chrome.runtime.onMessage as any).fire({ type: 'au-devtools:frame', tabId: 7, frameURL, surface: 'panel', reads }, {}, resolve));
     expect(await read(IFRAME, [null, OTHER])).toEqual({ installed: true });
-    expect(calls.some(([expression, at]) => expression === 'HOOK_SOURCE' && at === OTHER)).toBe(true);
+    expect(calls.some(([expression, at]) => expression.startsWith('HOOK_SOURCE') && at === OTHER)).toBe(true);
     expect(inFrame(calls, OTHER, /setStreaming\((true|false)\)/)).toEqual(['setStreaming(true)']);
     expect(inFrame(calls, IFRAME, /setStreaming\((true|false)\)/)).toEqual(['setStreaming(true)']);
     expect(inFrame(calls, null, /setStreaming\((true|false)\)/)).toEqual([]);
@@ -665,7 +686,7 @@ describe('devtools page: frames', () => {
     installed[''] = false;
     chrome.devtools.network.onNavigated.fire('http://x/');
     await tick();
-    expect(calls.some(([expression, at]) => expression === 'HOOK_SOURCE' && at === null)).toBe(true);
+    expect(calls.some(([expression, at]) => expression.startsWith('HOOK_SOURCE') && at === null)).toBe(true);
     expect(calls.filter(([, at]) => at === IFRAME)).toEqual([]);
   });
 
