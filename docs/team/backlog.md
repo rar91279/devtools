@@ -2910,7 +2910,7 @@ Checked against HEAD:
 
 | Finding | Decision | Reason |
 |---|---|---|
-| When only the selected iframe reloads, the Components tab keeps the id of the selected component, which can be another component of the new document; the element picker stays on until it is pressed again | picked, 102/2 | read in the code while building 101/11. After a reload of the page the tab finds the component by its path and the picker stops |
+| When only the selected iframe reloads, the Components tab keeps the id of the selected component, which can be another component of the new document; the element picker stays on until it is pressed again | built, 102/2 | read in the code while building 101/11. After a reload of the page the tab finds the component by its path and the picker stops |
 | An iframe that reloads counts as gone when the panel asks it in the moment it has no document | picked, 102/3 | read in the code while building 101/11: Chrome answers `E_NOTFOUND` then, as for a removed iframe |
 | A rejected handler behind `& debounce` names no component, on Aurelia 2 also behind `& throttle` or as a function, `() => save()` or `click.trigger="save"` | open | on Aurelia 2 the result cannot be read without a risk for the binding; behind `& debounce` the handler runs after the event. Found while planning 101/10 |
 | In the Profiler a slow click whose handler calls the component's own method `dispatch({ type: 'x' })` no longer has *Sources* and *Editor* for that method | open | found in 101/9: the name is now "dispatch x", and a recorded handler has no other text. Timeline, Updates, Store and Messaging still open it |
@@ -2971,7 +2971,7 @@ Checked against HEAD:
 | Point | State at HEAD | Pick |
 |---|---|---|
 | Room | little code is repeated after round 101; the minifier keeps `const`, 1,784 times in `hook.js` | 102/1 `hook-room-102`, built 2026-12-29: 3,597 / 341 / 363 / 438 bytes left |
-| Iframe reload, selection | true: `onPageNavigated` returns early for a frame, and `checkFrameDocument` does not end the picker | 102/2 `iframe-reload-selection` |
+| Iframe reload, selection | true: `onPageNavigated` returns early for a frame, and `checkFrameDocument` does not end the picker | 102/2 `iframe-reload-selection`, built 2026-12-29, panel only |
 | Iframe reload, gone | true: every `E_NOTFOUND` of the selected frame counts as gone | 102/3 `iframe-reload-not-gone` |
 | False leaks | true, both; and also the rows of a `repeat` with `view-cache`, found while proving them | 102/4 `v1-cached-no-leak` |
 | `@computed` | true: `getObserver()` without arguments throws | 102/5 `computed-getter-sources` |
@@ -2990,6 +2990,7 @@ Checked against HEAD:
 | Finding | State | Note |
 |---|---|---|
 | `tests/profiler-tab.spec.ts` can fail or hang after other test files in one process | open | seen in 102/1 with the 36 files from `hook-services` to `validation-tab`: "saves the profile through a blob link" failed in 2 of 3 repeated runs, and in the third, as in 2 of 2 with the scripts from before the item, many tests ran into the limit of 5 s. Alone and with `--isolate` all 1,317 pass. Something an earlier file leaves behind; the cause is not known |
+| When only the selected iframe reloads, the error, warning and update counts of its old document stay on the rows of the new one, where the same id can be another component | open | read in the code while building 102/2: `components-tab.ts` empties `errorCounts`, `warningCounts` and `updateCounts` only for a reload of the page |
 
 ### Not in this round
 
