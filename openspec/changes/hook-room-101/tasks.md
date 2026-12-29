@@ -44,6 +44,6 @@ Bytes, each step on top of the one before:
 - `Date.now` stays fake with fake timers, held by a test in `hook-natives.spec.ts`.
 - `isCustomElement` was not in the design. It gave more than all the small sites together, so `Symbol.for`, `Object.is` and the other sites with `errorOf` were not touched: the goal is reached.
 - New tests for the reads that throw: the list of listeners, publish, and the report of the leak check, which also ends the check. They passed before the change too.
-- `prehook.js` is unchanged, 3,714 bytes.
+- `prehook.ts` is unchanged. `prehook.js` has 3,702 bytes, 12 less, because it shares a module of the hook that uses a new name.
 - 1.6: no e2e spec is new, because nothing is visible. No docs changed, because no module moved.
 - The 91 `hook-*` unit files pass (1,979), lint and build are green.
