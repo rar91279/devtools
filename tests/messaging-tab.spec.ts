@@ -793,7 +793,7 @@ describe('MessagingTab freshness', () => {
   });
 
   it('reads again when the app of the new page has started, because the first answer can list it before its subscriptions', async () => {
-    const started = await host.getMessagingSnapshot();
+    const started: any = await host.getMessagingSnapshot();
     host.getMessagingSnapshot.mockClear();
     host.getMessagingSnapshot.mockImplementationOnce(async () => ({ apps: started.apps.map((app: any) => ({ ...app, channels: [] })) }));
     shell.pageNavigated();
