@@ -4,9 +4,37 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 ## [Unreleased]
 
+## [2.0.0-rc.5] - 2026-12-29
+
+Fifth release candidate for 2.0.0. Changes since 2.0.0-rc.4.
+
 ### Added
 
 - **Timeline**: while it records, each store action has a row of the new type *Store*, with its payload and "Caused by click → counter.save()", also an action after a timer or a request. *Show in Store* selects it in the Store tab, and *Show in Timeline* there now selects its row. The chip *Store* stands last while the page has a store. An older version cannot open a saved file that holds such rows. Aurelia 1 and 2.
+
+### Changed
+
+- **Reactivity**: below its rows the section names the fields that Aurelia does not observe, "Not observed: note, stressOn", and a click on a name says why and what to do. Before, only a component without rows listed them. A field that only the view writes (`from-view`) is no longer underlined once Reactivity has loaded. Aurelia 1 and 2.
+
+- **Problems** says what it leaves out: while the Timeline does not record and no warning is listed, "Aurelia warnings appear here while the Timeline records." stands below the list, with a button to the Timeline. Before, only the *Warnings* view said so. Aurelia 1 and 2.
+
+- **Profiler**: a long frame also names the method that took most of the time, "Most time in: price-tag, 177 ms in 30 instances, 176 ms of it in binding()". The Ranked column *Total* is now called *Time*, because it never held child components. One instance has *Select in Components* (Alt+C) in the place of *Show instances*, and `>1` in the filter keeps what took 1 ms or more. Aurelia 1 and 2.
+
+- **Updates** and the **Timeline** name a click as Messaging and Store do: "Caused by click → counter.increment()", with the element in the tooltip. In Updates an attribute with text around its value names the property on Aurelia 2 too, `doubled in span.title: "Doubled: 2" → "Doubled: 4"`, and the closed section shows how often the component updated, `Updates (6)`, while Track updates is on. Aurelia 1 and 2.
+
+- **Messaging** starts with a wide list, as Timeline and Problems do, so a row shows more of the message; a width you dragged stays. In a **Sources** pane narrower than 260 px the value takes the place of the binding mode, *not bound* and *get*. The tooltip of a property's name now holds these words, in every pane. Aurelia 1 and 2.
+
+- **Overview** also names the plugin panels that your app registered, `Plugins  Cart  Dialogs`, and a name selects that plugin in the Plugins tab. A navigation in the **Timeline** says where it came from, `From /` above Path, when the page before is in the recording, and its Payload starts closed, because it holds only router internals. Aurelia 1 and 2.
+
+- **Log to console** of a message logs the shown copy when the browser has already freed the payload, instead of "Could not log the payload". It stands in one place, first in the `⋯` menu of a component, service, message, subscriber, leak and value; only the result of Evaluate keeps its button. Alt+L still works while the menu is closed. The shortcut list has one line for Alt+Enter, *Any list row*, *Same as a double-click*, and the tooltip of a row says where that leads. Aurelia 1 and 2.
+
+- **Store**: *Open file…* in the import editor opens the file that *Export* saved. While it holds a value that was hidden, *Apply* is off and the editor says "Some values were hidden when this was saved. Replace [hidden] first." **Alt+Enter** in the log jumps to the state of the selected row; a click, Enter and a double-click still never change the page. The tooltip of *Pin in log* says what it does. Aurelia 1 and 2.
+
+- **Router**: a route without parameters has *Navigate* in the place of *Use in Navigate*, and it goes there at once. With a parameter or a wildcard the button still fills the field, and a double-click and Alt+Enter always only do that. On Aurelia 1, going to the path that is already open no longer ends in "did not start". Aurelia 1 and 2.
+
+- **Validation**: an error shows the *Value* that failed, `""` or `"not-an-email"`, in the place of the rule, which its message already says and *Rules* lists. The tab never runs a getter of your app for it, and *Hide values* applies. An `@observable` property has its value there too. Aurelia 1 and 2.
+
+- **Open in editor** works without a setting on a page that a Vite dev server serves: the new entry *Dev server (Vite)* in *Open with* sends file and line to the server, which starts your editor, and the message says "Sent counter.ts:3 to the dev server. Nothing opened? Settings > Editor". An editor you chose counts on every page, and links in DevTools follow the same rule. Only on `http://localhost` and `http://127.0.0.1`. Aurelia 1 and 2.
 
 ### Fixed
 
@@ -42,29 +70,7 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 - **Low, narrow panel**: when a tab shows its list above the detail, both can be made as low as 96 px, so the detail of a message no longer stays 26 px high. Before, the least width of the list also counted as its least height. Aurelia 1 and 2.
 
-- **Reactivity**: below its rows the section names the fields that Aurelia does not observe, "Not observed: note, stressOn", and a click on a name says why and what to do. Before, only a component without rows listed them. A field that only the view writes (`from-view`) is no longer underlined once Reactivity has loaded. Aurelia 1 and 2.
-
-- **Problems** says what it leaves out: while the Timeline does not record and no warning is listed, "Aurelia warnings appear here while the Timeline records." stands below the list, with a button to the Timeline. Before, only the *Warnings* view said so. Aurelia 1 and 2.
-
-- **Profiler**: a long frame also names the method that took most of the time, "Most time in: price-tag, 177 ms in 30 instances, 176 ms of it in binding()". The Ranked column *Total* is now called *Time*, because it never held child components. One instance has *Select in Components* (Alt+C) in the place of *Show instances*, and `>1` in the filter keeps what took 1 ms or more. Aurelia 1 and 2.
-
-- **Updates** and the **Timeline** name a click as Messaging and Store do: "Caused by click → counter.increment()", with the element in the tooltip. In Updates an attribute with text around its value names the property on Aurelia 2 too, `doubled in span.title: "Doubled: 2" → "Doubled: 4"`, and the closed section shows how often the component updated, `Updates (6)`, while Track updates is on. Aurelia 1 and 2.
-
 - **Problems** and the **Timeline**: an Aurelia warning, its *Sources* and its *Editor* point at the first line of your code, `app.js:143`, also when Aurelia and the app are one bundle; before, they pointed at `aurelia-logging-console.js`. In a stack also a single framework frame above yours is folded. **Store** and **Messaging** show only `click → dispatch addItem in store-panel` when no frame is yours, and the Store's payload on Aurelia 1 leaves out what the row already says. Aurelia 1 and 2.
-
-- **Messaging** starts with a wide list, as Timeline and Problems do, so a row shows more of the message; a width you dragged stays. In a **Sources** pane narrower than 260 px the value takes the place of the binding mode, *not bound* and *get*. The tooltip of a property's name now holds these words, in every pane. Aurelia 1 and 2.
-
-- **Overview** also names the plugin panels that your app registered, `Plugins  Cart  Dialogs`, and a name selects that plugin in the Plugins tab. A navigation in the **Timeline** says where it came from, `From /` above Path, when the page before is in the recording, and its Payload starts closed, because it holds only router internals. Aurelia 1 and 2.
-
-- **Log to console** of a message logs the shown copy when the browser has already freed the payload, instead of "Could not log the payload". It stands in one place, first in the `⋯` menu of a component, service, message, subscriber, leak and value; only the result of Evaluate keeps its button. Alt+L still works while the menu is closed. The shortcut list has one line for Alt+Enter, *Any list row*, *Same as a double-click*, and the tooltip of a row says where that leads. Aurelia 1 and 2.
-
-- **Store**: *Open file…* in the import editor opens the file that *Export* saved. While it holds a value that was hidden, *Apply* is off and the editor says "Some values were hidden when this was saved. Replace [hidden] first." **Alt+Enter** in the log jumps to the state of the selected row; a click, Enter and a double-click still never change the page. The tooltip of *Pin in log* says what it does. Aurelia 1 and 2.
-
-- **Router**: a route without parameters has *Navigate* in the place of *Use in Navigate*, and it goes there at once. With a parameter or a wildcard the button still fills the field, and a double-click and Alt+Enter always only do that. On Aurelia 1, going to the path that is already open no longer ends in "did not start". Aurelia 1 and 2.
-
-- **Validation**: an error shows the *Value* that failed, `""` or `"not-an-email"`, in the place of the rule, which its message already says and *Rules* lists. The tab never runs a getter of your app for it, and *Hide values* applies. An `@observable` property has its value there too. Aurelia 1 and 2.
-
-- **Open in editor** works without a setting on a page that a Vite dev server serves: the new entry *Dev server (Vite)* in *Open with* sends file and line to the server, which starts your editor, and the message says "Sent counter.ts:3 to the dev server. Nothing opened? Settings > Editor". An editor you chose counts on every page, and links in DevTools follow the same rule. Only on `http://localhost` and `http://127.0.0.1`. Aurelia 1 and 2.
 
 - **Components**: a value in a frozen object or array no longer offers *Edit value* and *Delete*, and the object or array no *Add property* or *Add item*, which always failed. A sealed one offers only *Edit value*, which now works; so do the actions of a frozen Map or Set. In Components, Router and Store the scrollbar stands only beside the rows, no longer beside the search row, and the rows of the *Columns* menu are as high as in other menus. Aurelia 1 and 2.
 
@@ -91,6 +97,11 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 - **Check for leaks** waits until the Profiler stops recording, and says so, also when the recording began during the check. A recording keeps removed components in memory, so the check reported them as leaks. Aurelia 1 and 2.
 
 - **Router**: *Select in Components* works after a navigation that keeps the page, such as between two routes with the same view-model. The outline of a page in a router layout no longer covers the layout. Aurelia 1.
+
+### Removed
+
+- The separate *Log to console* buttons beside messages, components and values; the entry stands first in their `⋯` menu.
+- The rule line of a validation error; its message says it and *Rules* lists it.
 
 ## [2.0.0-rc.4] - 2026-12-28
 

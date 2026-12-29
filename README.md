@@ -12,7 +12,7 @@
 > This project is an unofficial fork of the original [Aurelia DevTools](https://github.com/aurelia/devtools) made by the Aurelia team. The fork is not made by the Aurelia team and is not part of the Aurelia project. Apart from starting as a fork, it has no relationship with the Aurelia team or its products, and they do not endorse or support it.
 > The Aurelia name, logo, designs and other Aurelia marks belong to the Aurelia team or whoever else holds the rights to them. The extension shows the Aurelia logo only to name the framework it was made for. The extension code is under the [MIT License](LICENSE).
 
-Release candidate: 2.0.0-rc.4. Not yet on the Chrome Web Store; install it from a local build (see [Installation](#installation)).
+Release candidate: 2.0.0-rc.5. Not yet on the Chrome Web Store; install it from a local build (see [Installation](#installation)).
 
 ----
 
