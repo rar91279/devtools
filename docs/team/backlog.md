@@ -2838,7 +2838,7 @@ Three notes from a real Aurelia 1 app. The faults are fixed; these points stay.
 | The outline of a component whose nodes stand in the slot of another component | open | it has no box when its own ends left the page; picking it works |
 | Right after a Profiler recording stops, the leak check can report components that nothing holds | planned, 101/12 | seen on Linux, 2 of 5 runs; a heap snapshot finds no holder and *Start again* reports none. The guide already says to confirm once |
 | One large message makes an equally large answer of `aurelia_timeline` rows; `aurelia_read` `messages` cuts at 20,000 characters | built, 101/2 | the payloads of one answer share 20,000 characters |
-| Messaging *Copy as JSON* of a payload over 1 MB hides texts under a matching key, but not objects | planned, 101/3 | the limit named in `hideInJson`; hide in the page before the cut |
+| Messaging *Copy as JSON* of a payload over 1 MB hides texts under a matching key, but not objects | built, 101/3 | the page hides before the cut, for a message and for a property |
 | The text behind a repeated component is the same in every row when a label comes first ("Type:") | planned, 101/4 | cosmetic; leave it out when all rows have the same |
 
 ## Round 101
@@ -2885,7 +2885,7 @@ Checked against HEAD:
 |---|---|---|
 | Room | the minifier keeps `Object.keys` and the like, 44 times in `hook.js` | 101/1 `hook-room-101`, built: `hook.js` 257,617 (-2,307, 2,383 left), `hook-plugins.js` 19,791 (-204, 209 left), `hook-agents.js` 29,953 (-34, 47 left) |
 | Rows for agents | true; the mask runs after the rows are made, so the cut has to hide first | 101/2 `agent-rows-cut`, built: `hook-plugins.js` 19,994 (+203, 6 left), `hook.js` 257,631 (+14, 2,369 left) |
-| Copy as JSON over 1 MB | true, and the same gap in *Copy as JSON* of a property | 101/3 `copy-hides-before-cut`, both |
+| Copy as JSON over 1 MB | true, and the same gap in *Copy as JSON* of a property | 101/3 `copy-hides-before-cut`, both, built: `hook.js` 257,681 (+50, 2,319 left) |
 | Same text in every row | true | 101/4 `item-text-tells-apart` |
 | Default content of a slot | true: `contentView` of the slot holds it | 101/5 `v1-slot-default-content` |
 | Cached layout | true: the old page stays in the children of the layout, unbound; `v1Places` even takes the old one | 101/6 `v1-view-cache-layout` |
