@@ -8,7 +8,7 @@ import { v1Instance, componentName, wrapV1RouteViewModels } from './v1';
 import { createPatches, ROUTER_HOOKS, V1_CONTROLLER_HOOKS, V1_HOOKS, V1_ROUTER_HOOKS, type Around } from './vm-hooks';
 import { errorOf, errorText } from './error-text';
 import { MAX_EVENTS } from '../shared/profile';
-import { hasOwn, isFunction, isObject, maxOf, minOf, valuesOf } from './natives';
+import { hasOwn, isCustomElement, isFunction, isObject, maxOf, minOf, valuesOf } from './natives';
 
 type Controller = any;
 type UpdateStat = { count: number; time: number; start: number };
@@ -428,7 +428,7 @@ export function createProfiler(deps: ProfilerDeps) {
     const renderingProto = rendering && methodOwner(rendering, 'render');
     if (renderingProto) {
       patches.wrap(renderingProto, 'render', (orig, self, args) =>
-        args[0]?.vmKind === 'customElement' ? profiler.run('render', `${nameOf(args[0])} rendered`, args[0], orig, self, args) : orig.apply(self, args),
+        isCustomElement(args[0]) ? profiler.run('render', `${nameOf(args[0])} rendered`, args[0], orig, self, args) : orig.apply(self, args),
       );
     }
     // Controller.$el creates every custom element, routed ones before the router calls canLoad and loading

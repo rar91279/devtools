@@ -1,5 +1,6 @@
 import type { ActivationSettledPayload, ActivationsPendingPayload, ComponentNode, PendingActivation } from '../shared/types';
 import type { WalkedController } from './tree';
+import { isCustomElement } from './natives';
 
 type Controller = any;
 
@@ -53,7 +54,7 @@ export function createPendingActivations(deps: PendingActivationsDeps): PendingA
   const sinceOf = (controller: Controller): number | null | undefined => {
     const entry = started.get(controller);
     if (entry) return deps.now() - entry.since >= PENDING_AFTER_MS ? entry.since : undefined;
-    return controller?.vmKind === 'customElement' && (controller.state & ACTIVATING) === ACTIVATING ? null : undefined;
+    return isCustomElement(controller) && (controller.state & ACTIVATING) === ACTIVATING ? null : undefined;
   };
 
   return {

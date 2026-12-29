@@ -1,6 +1,6 @@
 import { namesSecret } from '../shared/hide-secrets';
 import { unparseExpression } from './expression';
-import { fromEntries, getProto, isArray, isFunction, isObject, isString, keysOf, ownDesc, valuesOf } from './natives';
+import { fromEntries, getProto, isArray, isCustomElement, isFunction, isObject, isString, keysOf, ownDesc, valuesOf } from './natives';
 import { framesOf } from './scope-chain';
 import { walkAll, walkControllers, walkV1Controllers } from './tree';
 import { componentName } from './v1';
@@ -91,7 +91,7 @@ export function readItemTexts(v2Roots: any[], v1Roots: any[], getId: (controller
     for (const view of repeat.viewSlot?.children ?? repeat.views) {
       const known = keys.get(view.scope);
       for (const child of view.controllers ?? view.children ?? []) {
-        if (child.vmKind !== 'customElement' && !child.behavior?.elementName) continue;
+        if (!isCustomElement(child) && !child.behavior?.elementName) continue;
         try {
           const text = ((isObject(known ?? repeat) ? '' : `${known}`) || shownText(child)).trim();
           if (!text || hides?.(text, view, child)) continue;

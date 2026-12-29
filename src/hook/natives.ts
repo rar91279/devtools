@@ -29,6 +29,8 @@ export const hostedV2 = (node: any): any => node?.$au?.[CE];
 export const isAttributeKey = (key: string): boolean => key.includes('custom-attribute') || key.startsWith('au:resource:');
 /** What the page evaluates an expression against */
 export const viewModelOf = (controller: any): any => controller?.viewModel || controller?.instance || controller?.bindingContext;
+/** Aurelia 2: a controller of a custom element, not of an attribute or a view */
+export const isCustomElement = (controller: any): boolean => controller?.vmKind === 'customElement';
 export const sizeOf = (list: any): number => list?.size ?? list?.length ?? 0;
 export const isFunction = (value: unknown): value is ((...args: any[]) => any) & Record<PropertyKey, any> => typeof value === 'function';
 export const isString = (value: unknown): value is string => typeof value === 'string';

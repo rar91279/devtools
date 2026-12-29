@@ -2,7 +2,7 @@ import { listen as addListener } from './listen';
 import type { HighlightRequest, PickedPayload, PickerHoverPayload } from '../shared/types';
 import { isV1Containerless, v1Views, viewsOf } from './tree';
 import { componentName, v1ComponentType } from './v1';
-import { hostedV2, isFunction, maxOf, minOf, round, valuesOf } from './natives';
+import { hostedV2, isCustomElement, isFunction, maxOf, minOf, round, valuesOf } from './natives';
 
 // Public Aurelia controller members only (capabilities §1): host, nodes, location, definition, vmKind, viewModel
 type Controller = any;
@@ -53,7 +53,7 @@ export const elementLabel = (el: Element): string => {
   return el.id ? `${tag}#${el.id}` : el.classList[0] ? `${tag}.${el.classList[0]}` : tag;
 };
 const isAttribute = (c: Controller) => c.vmKind === 'customAttribute' && !c.definition?.isTemplateController;
-const hasElementHost = (c: Controller) => isElement(c.host) && (isAttribute(c) || c.vmKind === 'customElement');
+const hasElementHost = (c: Controller) => isElement(c.host) && (isAttribute(c) || isCustomElement(c));
 
 function viewHolds(view: Controller, target: Node): boolean {
   const last = view.nodes?.lastChild;
@@ -491,7 +491,7 @@ export function createOverlay({ getController, getStoredController = getControll
       const c = getStoredController(id);
       if (!c) return { error: 'gone' };
       for (let parent = parentOf(c); parent; parent = parentOf(parent)) {
-        if (parent.vmKind !== 'customElement' && !parent.behavior?.elementName) continue;
+        if (!isCustomElement(parent) && !parent.behavior?.elementName) continue;
         const node = hostOf(parent);
         if (isElement(node) && node.isConnected) return node;
       }

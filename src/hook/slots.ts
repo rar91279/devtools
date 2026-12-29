@@ -1,5 +1,6 @@
 import type { HookCallError, SlotSnapshot } from '../shared/types';
 import { DETACHED } from './error-text';
+import { isCustomElement } from './natives';
 
 type Controller = any;
 
@@ -13,7 +14,7 @@ const isFilled = (node: Node): boolean => node.nodeType === Node.ELEMENT_NODE ||
 // au-slot is containerless, so it is found on the controller tree (public children, name and nodes), not in the DOM
 function collectAuSlots(controller: Controller, entries: SlotEntry[]): void {
   for (const child of controller?.children ?? []) {
-    if (child.vmKind !== 'customElement') collectAuSlots(child, entries);
+    if (!isCustomElement(child)) collectAuSlots(child, entries);
     else if (child.definition?.name === 'au-slot') entries.push({ name: child.viewModel?.name || 'default', nodes: [...(child.viewModel?.nodes ?? [])] });
   }
 }

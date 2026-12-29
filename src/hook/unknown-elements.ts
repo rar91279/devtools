@@ -1,5 +1,5 @@
 import type { UnknownElement } from '../shared/types';
-import { hostedV2, isString, valuesOf } from './natives';
+import { hostedV2, isCustomElement, isString, valuesOf } from './natives';
 import { walkRendered } from './tree';
 import { componentName, walkV1Owned } from './v1';
 
@@ -20,7 +20,7 @@ export function unknownElements(v2Roots: any[], v1Roots: any[], getId: (controll
     roots.add(place.getRootNode());
   };
   for (const { controller: c } of walkRendered(v2Roots)) {
-    if (c.vmKind !== 'customElement') continue;
+    if (!isCustomElement(c)) continue;
     known.add(c.host);
     // The template of an enhanced element is the live page itself, so it cannot tell what was written
     if (!c.definition.enhance) add(c, c.location?.parentNode ?? c.shadowRoot ?? c.host, c.definition.template);

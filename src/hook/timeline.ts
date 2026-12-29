@@ -16,7 +16,7 @@ import { siteFromStack } from './message-log';
 import { changePreview } from '../shared/value-preview';
 import type { ExcludeRules } from './exclude-rules';
 import { errorText, guarded } from './error-text';
-import { assign, entriesOf, isArray, isFunction, isString, maxOf, minOf, round } from './natives';
+import { assign, entriesOf, isArray, isCustomElement, isFunction, isString, maxOf, minOf, round } from './natives';
 import { HIDDEN, namesSecret } from '../shared/hide-secrets';
 
 type Controller = any;
@@ -586,7 +586,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
 
   const parentName = (controller: Controller): string => {
     let parent = controller.parent;
-    while (parent && parent.vmKind !== 'customElement') parent = parent.parent;
+    while (parent && !isCustomElement(parent)) parent = parent.parent;
     return parent ? String(parent.definition?.name ?? '') : '';
   };
 
@@ -594,7 +594,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
   const pending = deps.pending;
   const lifecycleWrapper = (title: 'activate' | 'deactivate') => (orig: (...args: any[]) => any) =>
     function (this: any) {
-      if (!(gate.lifecycle || deps.onError || profiler?.on || pending?.on) || this.vmKind !== 'customElement') return orig.apply(this, arguments as any);
+      if (!(gate.lifecycle || deps.onError || profiler?.on || pending?.on) || !isCustomElement(this)) return orig.apply(this, arguments as any);
       const tracking = track.on;
       const profiling = !!profiler?.on;
       const waiting = title === 'activate' && !!pending?.on;

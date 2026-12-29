@@ -3,7 +3,7 @@ import { componentName, isV1DialogService, observersOf, observeState, v1HostTag,
 import { registeredInstance } from './di';
 import { errorOf } from './error-text';
 import { astKind, unparseExpression } from './expression';
-import { entriesOf, isArray, keysOf, timeNow, valuesOf } from './natives';
+import { entriesOf, isArray, isCustomElement, keysOf, timeNow, valuesOf } from './natives';
 
 // Public Aurelia 2 controller API only (architecture §1.4): children, viewModel, definition, vmKind, host, location, isActive, parent
 type Controller = any;
@@ -21,7 +21,7 @@ type Inactive = NonNullable<ComponentNode['inactive']>;
 
 /** The custom element a controller or one of its views belongs to */
 export const elementOf = (owner: Controller) => {
-  while (owner && owner.vmKind !== 'customElement') owner = owner.parent;
+  while (owner && !isCustomElement(owner)) owner = owner.parent;
   return owner;
 };
 
@@ -54,7 +54,7 @@ export function innermostViewHolding(node: Node, component: Controller): Control
   let innermost: Controller | null = null;
   const visit = (controller: Controller) => {
     for (const child of controllersIn(controller)) {
-      if (child.vmKind === 'customElement') continue;
+      if (isCustomElement(child)) continue;
       if (child.vmKind === 'synthetic' && !holds(child)) continue;
       if (child.vmKind === 'synthetic') innermost = child;
       visit(child);
@@ -104,7 +104,7 @@ export function* bindingHosts(added: Controller[]): Generator<Controller> {
 }
 
 function kindOf(controller: Controller): ComponentNode['kind'] {
-  if (controller.vmKind === 'customElement') return 'custom-element';
+  if (isCustomElement(controller)) return 'custom-element';
   if (controller.vmKind === 'customAttribute') return controller.definition?.isTemplateController ? 'template-controller' : 'custom-attribute';
   return 'synthetic';
 }

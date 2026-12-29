@@ -26,6 +26,10 @@ describe('hook natives', () => {
     expect(pairs.map(([name, native]) => name === native)).toEqual(pairs.map(() => true));
   });
 
+  it('tells a custom element from an attribute, a view and nothing', () => {
+    expect([{ vmKind: 'customElement' }, { vmKind: 'customAttribute' }, { vmKind: 'synthetic' }, {}, null, undefined].map(natives.isCustomElement)).toEqual([true, false, false, false, false, false]);
+  });
+
   it('reads the clock of fake timers', () => {
     jest.useFakeTimers();
     try {

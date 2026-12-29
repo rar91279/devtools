@@ -18,7 +18,7 @@ import { isInstanceProvider, isResolver, isV1Resolver, isV2Resolver, providedIns
 import { componentName, isV1ResourceName, v1ComponentType, v1InjectKeys, v1ResolverKey, V1_FRAMEWORK_NAMES, v1Roots } from './v1';
 import { errorOf, guarded } from './error-text';
 import { writeProperty } from './own-write';
-import { getProto, isArray, isFunction, isObject, isString, keysOf, maxOf } from './natives';
+import { getProto, isArray, isCustomElement, isFunction, isObject, isString, keysOf, maxOf } from './natives';
 
 type Controller = any;
 
@@ -243,7 +243,7 @@ export function createServices(deps: ServicesDeps) {
       for (const { controller, parent } of deps.walkControllers(root ? [root] : [])) {
         let owner = (parent && nearest.get(parent)) || rootId;
         const own = controller.container;
-        if (controller.vmKind === 'customElement' && own && own !== (parent ? parent.container : record.container)) {
+        if (isCustomElement(controller) && own && own !== (parent ? parent.container : record.container)) {
           const described = api.describeContainer(own);
           if (ownsRegistrations(described)) {
             const id = deps.getInstanceId(controller);
@@ -276,7 +276,7 @@ export function createServices(deps: ServicesDeps) {
     const root = record.aurelia?.root?.controller;
     for (const { controller, parent } of deps.walkControllers(root ? [root] : [])) {
       const own = controller.container;
-      if (controller.vmKind === 'customElement' && own && own !== (parent ? parent.container : record.container)) yield { controller, owner: controller.definition?.name ?? '' };
+      if (isCustomElement(controller) && own && own !== (parent ? parent.container : record.container)) yield { controller, owner: controller.definition?.name ?? '' };
     }
   }
 

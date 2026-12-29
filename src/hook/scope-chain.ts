@@ -1,7 +1,7 @@
 import type { HookCallError, Property, ScopeChain, ScopeFrame, ScopeFrameKind } from '../shared/types';
 import { componentName, bindableNames, v1Declaration, type V1Item } from './v1';
 import { errorOf } from './error-text';
-import { hasOwn, isObject, keysOf } from './natives';
+import { hasOwn, isCustomElement, isObject, keysOf } from './natives';
 
 // Public Scope fields only (architecture R21-1): Aurelia 2 parent, bindingContext, overrideContext, isBoundary;
 // Aurelia 1 override contexts { bindingContext, parentOverrideContext } and binding.source { bindingContext, overrideContext }
@@ -112,8 +112,8 @@ export function createScopeChain({ rowsOf, unparse, getInstanceId, v1ControllerO
 
   function describeV2(frame: Frame, owners: any[]): Described {
     // if, else, switch, promise and au-slot views share their host's scope, so the component owning it wins
-    const owner = owners.find((c) => c.scope === frame && c.vmKind === 'customElement') ?? owners.find((c) => c.scope === frame && c.vmKind === 'synthetic');
-    if (owner?.vmKind === 'customElement') return { kind: 'component', label: `${owner.definition?.name} view-model`, componentId: getInstanceId(owner) };
+    const owner = owners.find((c) => c.scope === frame && isCustomElement(c)) ?? owners.find((c) => c.scope === frame && c.vmKind === 'synthetic');
+    if (isCustomElement(owner)) return { kind: 'component', label: `${owner.definition?.name} view-model`, componentId: getInstanceId(owner) };
     const controller = owner?.vmKind === 'synthetic' ? owner.parent : null;
     const name = controller?.definition?.name;
     const vm = controller?.viewModel;

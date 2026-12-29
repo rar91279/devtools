@@ -6,7 +6,7 @@ import { FRAMEWORK_NAMES, FRAMEWORK_RESOURCES } from './framework-names';
 import { viewsOf, walkRendered } from './tree';
 import { componentName, v1Aliases, v1Roots, walkV1Owned } from './v1';
 import { guarded } from './error-text';
-import { isArray, isFunction, isString, maxOf, METADATA } from './natives';
+import { isArray, isCustomElement, isFunction, isString, maxOf, METADATA } from './natives';
 
 type Controller = any;
 /** Who uses a resource: the component whose template holds the use, with a count; keyed by class (elements, attributes) or kind:name */
@@ -81,7 +81,7 @@ function scanV2(record: AppRecord): Scan<any> {
   const root = record.aurelia?.root?.controller;
   for (const { controller, parent } of walkRendered(root ? [root] : [])) {
     const outer = parent ? (inner.get(parent) ?? null) : null;
-    const element = controller.vmKind === 'customElement';
+    const element = isCustomElement(controller);
     inner.set(controller, element ? controller : outer);
     const Type = controller.definition?.Type;
     if (Type) {

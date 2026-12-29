@@ -63,7 +63,7 @@ import { appFrame, writerFrame } from '../shared/stack';
 import { namesSecret, previewHolds } from '../shared/hide-secrets';
 import { diffStates } from '../shared/state-diff';
 import { unknownElements } from './unknown-elements';
-import { assign, hostedV2, isArray, isAttributeKey, isFunction, keysOf, levelsOf, listFrom, ownDesc, ownNames, timeNow, viewModelOf } from './natives';
+import { assign, hostedV2, isArray, isAttributeKey, isCustomElement, isFunction, keysOf, levelsOf, listFrom, ownDesc, ownNames, timeNow, viewModelOf } from './natives';
 
 export function install(debugValueLookup: Record<number, any>, pre?: any) {
   const denyListProps = [
@@ -839,7 +839,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
             );
 
             customAttributes = customAttributeKeys.map((x) => auV2[x]).filter(attr =>
-              attr != null && attr !== customElement && attr.vmKind !== 'customElement');
+              attr != null && attr !== customElement && !isCustomElement(attr));
           }
           // Try Aurelia v1
           else {

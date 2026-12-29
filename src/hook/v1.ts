@@ -3,7 +3,7 @@ import { forEachResourceUse } from './expression';
 import { methodOwner } from './patch';
 import { dialogsOf, v1Views, walkV1Controllers } from './tree';
 import type { Patches } from './vm-hooks';
-import { entriesOf, getProto, hasOwn, isArray, isFunction, levelsOf, ownDesc, ownDescs } from './natives';
+import { entriesOf, getProto, hasOwn, isArray, isCustomElement, isFunction, levelsOf, ownDesc, ownDescs } from './natives';
 
 type Obj = Record<string, any>;
 
@@ -154,7 +154,7 @@ export function v1HostTag(controller: any): string | undefined {
 
 // A root's host is any element the app was started on
 export const v2HostTag = (controller: any): string | undefined =>
-  controller?.parent && controller.vmKind === 'customElement' ? writtenTag(controller.host, componentName(controller)) : undefined;
+  controller?.parent && isCustomElement(controller) ? writtenTag(controller.host, componentName(controller)) : undefined;
 
 // Same walk as aurelia-dependency-injection's _createInvocationHandler: own `inject` (array or function) of the class and each base class,
 // or the class's own design:paramtypes when no class in the chain has `inject` (@autoinject and parameter decorators set `inject`)

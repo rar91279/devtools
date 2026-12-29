@@ -1,6 +1,6 @@
 import type { DefinitionInfo, WatchInfo } from '../shared/types';
 import { componentName, v1Aliases, v1ComponentType } from './v1';
-import { isArray, isFunction, isString, METADATA } from './natives';
+import { isArray, isCustomElement, isFunction, isString, METADATA } from './natives';
 import { classNameOf } from './resources';
 
 type Controller = any;
@@ -65,7 +65,7 @@ export function definitionInfo(controller: Controller): DefinitionInfo | null {
   }
   const definition = controller?.definition;
   if (!definition) return null;
-  const isElement = controller.vmKind === 'customElement';
+  const isElement = isCustomElement(controller);
   let root = controller;
   while (root.parent) root = root.parent;
   return {

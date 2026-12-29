@@ -1,7 +1,7 @@
 import { modeName, parentBinding, type DataFlowDeps } from './reactivity';
 import { innermostViewHolding } from './tree';
 import { componentName, observableNames, v1HostTag, v2HostTag } from './v1';
-import { CE, hostedV2, isAttributeKey, keysOf, ownNames } from './natives';
+import { CE, hostedV2, isAttributeKey, isCustomElement, keysOf, ownNames } from './natives';
 import { FRAMEWORK_ELEMENTS } from '../shared/framework-elements';
 
 export function detectControllerVersion(controller) {
@@ -222,9 +222,9 @@ export function createComponentInfo({ convertObjectToDebugInfo, dataFlowDeps, de
 
   // Projected content is rendered in the outer scope (au-slot), so the scope chain, not the controller tree, leads to the template that declared it
   function declaringComponent(controller) {
-    if (controller.vmKind !== 'customElement') return null;
+    if (!isCustomElement(controller)) return null;
     try {
-      const isComponent = (c) => c?.vmKind === 'customElement' && !FRAMEWORK_ELEMENTS.has(c.definition?.name);
+      const isComponent = (c) => isCustomElement(c) && !FRAMEWORK_ELEMENTS.has(c.definition?.name);
       let scope = controller.parent?.scope;
       while (scope && !isComponent(scope.bindingContext?.$controller)) scope = scope.parent;
       let ancestor = controller.parent;

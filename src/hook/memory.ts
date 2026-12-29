@@ -5,7 +5,7 @@ import { isOwnListener } from './listen';
 import { controllersIn, v1Views } from './tree';
 import { componentName, eventAggregatorOf, signalerOf, v1Records, v1Roots } from './v1';
 import { errorOf, errorText } from './error-text';
-import { entriesOf, sizeOf, timeNow, valuesOf } from './natives';
+import { entriesOf, isCustomElement, sizeOf, timeNow, valuesOf } from './natives';
 
 export interface MemoryDeps {
   records: () => AppRecord[];
@@ -33,7 +33,7 @@ function countTree(roots: any[]): Tree {
   const visit = (controller: any) => {
     if (!controller || seen.has(controller) || controller.isActive === false) return;
     seen.add(controller);
-    if (controller.vmKind === 'customElement') {
+    if (isCustomElement(controller)) {
       components++;
       named(names, controller);
     }

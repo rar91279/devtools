@@ -6,7 +6,7 @@ import { buildV1Snapshot, installV1RouterTap, isV1Router, strings } from './rout
 import { eventAggregatorOf, v1Instance, v1Roots } from './v1';
 import { originalOf, ROUTER_HOOKS } from './vm-hooks';
 import { errorOf, errorText, guarded } from './error-text';
-import { CE, entriesOf, fromEntries, isArray, isFunction, isString, METADATA, toText, valuesOf } from './natives';
+import { CE, entriesOf, fromEntries, isArray, isCustomElement, isFunction, isString, METADATA, toText, valuesOf } from './natives';
 
 // Public @aurelia/router members only: routeTree, isNavigating, currentTr, load, options, RouteNode fields, routeConfigContext.childRoutes/config, Controller.lifecycleHooks
 type Router = any;
@@ -200,7 +200,7 @@ function inactiveNode(entry: any, parentId: string, scope: { raws: any[]; lookup
 function controllers(deps: SnapshotDeps): (node: any) => Controller | undefined {
   const byDefinition = new Map<unknown, Controller[]>();
   for (const controller of deps.controllers()) {
-    if (controller.vmKind !== 'customElement') continue;
+    if (!isCustomElement(controller)) continue;
     const list = byDefinition.get(controller.definition) ?? [];
     list.push(controller);
     byDefinition.set(controller.definition, list);

@@ -6,7 +6,7 @@ import { elementOf, viewsOf } from './tree';
 import { componentName, fieldState, observersOn, v1Declaration, v1TemplateController, bindableNames } from './v1';
 import { DETACHED, errorOf } from './error-text';
 import { astKind, unparseExpression } from './expression';
-import { assign, entriesOf, getProto, isArray, isFunction, isString, keysOf, levelsOf, ownDesc, ownDescs, valuesOf } from './natives';
+import { assign, entriesOf, getProto, isArray, isCustomElement, isFunction, isString, keysOf, levelsOf, ownDesc, ownDescs, valuesOf } from './natives';
 
 type Obj = Record<string, any>;
 
@@ -257,7 +257,7 @@ function throughV2(holder: Obj, binding: Obj, root: string, path: string, owner:
   if (!scope) return 'owner';
   const hit = whereIs(scope, root)!;
   const frame = framesOf(scope)[hit.frame];
-  for (let view = holder; view && view.vmKind !== 'customElement'; view = view.parent) {
+  for (let view = holder; view && !isCustomElement(view); view = view.parent) {
     const tc = view.vmKind === 'synthetic' ? view.parent : null;
     const name = tc?.definition?.name;
     if (isRepeat(name) && (view.scope === frame || CONTEXTUAL.has(root))) {
