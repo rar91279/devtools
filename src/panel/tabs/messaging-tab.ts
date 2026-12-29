@@ -768,7 +768,9 @@ export class MessagingTab {
   async logPayload(): Promise<void> {
     const m = this.selectedMessage;
     if (!m || this.isEarlier(m)) return;
-    const result = await this.debugHost.logToConsole({ kind: 'message', seq: m.seq }, [], `${m.name} payload`);
+    let result = await this.debugHost.logToConsole({ kind: 'message', seq: m.seq }, [], `${m.name} payload`);
+    // the page holds a payload weakly and can free it while its message is still listed
+    if (isHookCallError(result) && result.error === 'not-found') result = await this.debugHost.logCopy(m.payload, `${m.name} payload`);
     if (isHookCallError(result)) this.announcer.announce(couldNot('log the payload', result.error));
     else if (!result.found) this.announcer.announce(EARLIER_MESSAGE);
     else this.announcer.announce(`Logged the ${m.name} payload to console`);

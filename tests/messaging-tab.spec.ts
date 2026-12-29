@@ -1241,6 +1241,17 @@ describe('MessagingTab messages', () => {
     await stop(true);
   });
 
+  it('Payload: logs the shown copy when the page has let it go', async () => {
+    const host = Object.assign(withLog([entry(1, 'user:saved')]), { logCopy: mock(async (..._args: unknown[]): Promise<unknown> => ({ ok: true, found: true })) });
+    host.logToConsole.mockResolvedValue({ error: 'not-found' });
+    const { vm, announcer, messages, click, stop } = await render(host);
+    await click(messages()[0]);
+    await vm.logPayload();
+    expect(host.logCopy.mock.calls).toEqual([[{ id: 1 }, 'user:saved payload']]);
+    expect(announcer.message).toBe('Logged the user:saved payload to console');
+    await stop(true);
+  });
+
   it('Payload row: logs the shown copy when the page has let the payload go', async () => {
     const host = Object.assign(withLog([entry(1, 'user:saved')]), { logCopy: mock(async (..._args: unknown[]): Promise<unknown> => ({ ok: true, found: true })) });
     host.logToConsole.mockResolvedValue({ error: 'not-found' });

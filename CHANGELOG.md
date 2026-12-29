@@ -26,7 +26,7 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 - **Overview** also names the plugin panels that your app registered, `Plugins  Cart  Dialogs`, and a name selects that plugin in the Plugins tab. A navigation in the **Timeline** says where it came from, `From /` above Path, when the page before is in the recording, and its Payload starts closed, because it holds only router internals. Aurelia 1 and 2.
 
-- **Log to console** stands in one place, first in the `⋯` menu of a component, service, message, subscriber, leak and value; only the result of Evaluate keeps its button. Alt+L still works while the menu is closed. The shortcut list has one line for Alt+Enter, *Any list row*, *Same as a double-click*, and the tooltip of a row says where that leads. Aurelia 1 and 2.
+- **Log to console** of a message logs the shown copy when the browser has already freed the payload, instead of "Could not log the payload". It stands in one place, first in the `⋯` menu of a component, service, message, subscriber, leak and value; only the result of Evaluate keeps its button. Alt+L still works while the menu is closed. The shortcut list has one line for Alt+Enter, *Any list row*, *Same as a double-click*, and the tooltip of a row says where that leads. Aurelia 1 and 2.
 
 - **Store**: *Open file…* in the import editor opens the file that *Export* saved. While it holds a value that was hidden, *Apply* is off and the editor says "Some values were hidden when this was saved. Replace [hidden] first." **Alt+Enter** in the log jumps to the state of the selected row; a click, Enter and a double-click still never change the page. The tooltip of *Pin in log* says what it does. Aurelia 1 and 2.
 
