@@ -2832,7 +2832,7 @@ Three notes from a real Aurelia 1 app. The faults are fixed; these points stay.
 | Finding | State | Note |
 |---|---|---|
 | Components in the default content of an Aurelia 1 `<slot>` are missing from the tree | built, 101/5 | below the component with the slot; a slot that hands its content on to another component never shows its own default, so that is left out |
-| Reactivity, the Template section and "Its bindings" leave out the texts, attributes and events bound in the default content of an Aurelia 1 `<slot>` | picked, 102/8 | found in 101/5; these read the bindings of the component's own view and of `if` and `repeat` only. Cost not measured |
+| Reactivity, the Template section and "Its bindings" leave out the texts, attributes and events bound in the default content of an Aurelia 1 `<slot>` | built, 102/8 | found in 101/5; these read the bindings of the component's own view and of `if` and `repeat` only. Cost not measured |
 | The leak check probably reports what an open Aurelia 2 dialog keeps in a cached `if` | built, 101/12 | reproduced in a unit test; +24 bytes in `hook.js` |
 | With `view-cache` on a layout the page shown before can be a second row | built, 101/6 | Aurelia keeps its view among the children of the layout; only the page that is shown is listed |
 | Content that a cached Aurelia 1 layout keeps from an earlier page | open | found in 101/6: Aurelia leaves the old nodes in the slot, visible but unbound. Picking one gives the page that is shown, and the outline of that page covers them too. Cost not measured |
@@ -2977,7 +2977,7 @@ Checked against HEAD:
 | `@computed` | true: `getObserver()` without arguments throws | 102/5 `computed-getter-sources`, built 2026-12-29: `hook.js` 256,853 (+88, 3,147 left) |
 | `canDeactivate` | true | 102/6 `v1-can-deactivate-named`, built 2026-12-29: `hook.js` 257,196 (+343, 2,804 left) |
 | Redirect chain | true; the event carries the result object of the pipeline that ended, so each guard can be matched | 102/7 `v1-redirect-chain-guard`, built 2026-12-29: `hook.js` 257,322 (+126, 2,678 left) |
-| Slot content | true | 102/8 `v1-slot-content-bindings` |
+| Slot content | true | 102/8 `v1-slot-content-bindings`, built 2026-12-29: `hook.js` 257,318 (-4, 2,682 left) |
 | Editor | true | 102/9 `editor-scripts-once` |
 | Key in the property list | **already built** by 3f8ebaad (round 99): → and ← work, the shortcut list and the guide name them, unit and browser tests cover them | 102/10, nothing to build |
 | Agent row texts | true: up to 500 warnings of 2,000 characters | 102/11 `agent-row-texts-cut` |

@@ -20,6 +20,7 @@ None.
 ### Modified Capabilities
 
 - `reactivity-inspection`: Default content of an Aurelia 1 slot
+- `elements-sidebar`: Selected element's own bindings, also for an element directly in the template (added in the build)
 
 ## Impact
 
