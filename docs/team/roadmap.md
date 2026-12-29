@@ -676,27 +676,27 @@ Room at the start: `hook.js` 259,971 of 260,000, `hook-plugins.js` 19,977 of 20,
 
 **Group 1, room.** Checkpoint after 1.
 
-- **1. Room in the page scripts.** `hook-room-102`, M. Merge repeated code with the same behaviour in all three scripts, measured before and after. No function goes, not even for agents. The planner measures what the other items need and sets the aim.
+- **1. Room in the page scripts.** `hook-room-102`, M. The same behaviour in fewer bytes in all page scripts, measured before and after. No function goes, not even for agents. The planner found little repeated code left; the build writes `let` for `const` in the built scripts, which leaves about 3,600 bytes in `hook.js`, 340 in `hook-plugins.js` and 360 in `hook-agents.js`. That is enough for all items.
 
 **Group 2, wrong or misleading answers.** Checkpoint after 5.
 
 - **2. The selection after an iframe reload.** `iframe-reload-selection`, S. When only the selected iframe reloads, Components finds the component by its path or selects nothing, as after a reload of the page, and the picker stops.
 - **3. A reloading iframe is not gone.** `iframe-reload-not-gone`, S. An iframe without a document for a moment does not count as removed; one that is really removed still does.
-- **4. No false leak for cached Aurelia 1 content.** `v1-cached-no-leak`, M. A layout with `view-cache` and its page while they wait in the cache, and the default content of a slot in a hidden cached `if`. Both were only read in the code: prove them first. A planted leak is still found.
+- **4. No false leak for cached Aurelia 1 content.** `v1-cached-no-leak`, M. A layout with `view-cache` and its page while they wait in the cache, the default content of a slot in a hidden cached `if`, and the rows of a `repeat` with `view-cache`. The planner proved all three with the real packages. A planted leak is still found.
 - **5. Sources of a `@computed` getter.** `computed-getter-sources`, S. *Sources* finds a getter that nothing has observed yet, and the app's getter, not the wrapper of Aurelia. It observes nothing for it and runs no getter.
 
 **Group 3, Aurelia 1.** Checkpoint after 8.
 
 - **6. `canDeactivate` has a name.** `v1-can-deactivate-named`, S. For the Router tab and agents, by the rule of round 101: only when one alone can have done it.
-- **7. The guard behind a redirect that led to another one.** `v1-redirect-chain-guard`, S. Each step is matched with the result of its own pipeline.
+- **7. The guard behind a redirect that led to another one.** `v1-redirect-chain-guard`, S. Each step is matched with the result of its own pipeline. Named is the guard that led to the page shown, or that stopped the last navigation.
 - **8. Bindings in the default content of a slot.** `v1-slot-content-bindings`, S. Reactivity, Template and "Its bindings" list them.
 
 **Group 4, daily use and agents.** Checkpoint after 12.
 
 - **9. Editor reads scripts once.** `editor-scripts-once`, S. Without a source map a second click does not read all scripts again; after a reload or a new script it does. The way of round 101 for a Vite page stays right.
-- **10. A key opens a row of the property list.** `property-row-key`, S. → opens and ← closes, as in the component tree. Nothing new is visible, except the entry in the shortcut list.
+- **10. A key opens a row of the property list.** `property-row-key`, S. Already built in round 99 by 3f8ebaad: → opens and ← closes, and the shortcut list names it. Nothing to build; the backlog row was wrong.
 - **11. Texts in agent rows are cut.** `agent-row-texts-cut`, S. The text of a warning, an error or a plugin shares a limit with the payloads and says `truncated`; hidden values are hidden before the cut.
-- **12. Agents get two answers of the panel.** `agent-two-answers`, S. "Most time in" of a long frame, and the value of a validation error with the rules of *Hide values*.
+- **12. Agents get two answers of the panel.** `agent-two-answers`, S. "Most time in" of a long frame (the component and its time, without the lifecycle step, which does not fit), and the value of a validation error with the rules of *Hide values*.
 
 **Group 5, steady tests and a true backlog.** Checkpoint after 14.
 
