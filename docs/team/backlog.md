@@ -2970,7 +2970,7 @@ Checked against HEAD:
 
 | Point | State at HEAD | Pick |
 |---|---|---|
-| Room | little code is repeated after round 101; the minifier keeps `const`, 1,784 times in `hook.js` | 102/1 `hook-room-102` |
+| Room | little code is repeated after round 101; the minifier keeps `const`, 1,784 times in `hook.js` | 102/1 `hook-room-102`, built 2026-12-29: 3,597 / 341 / 363 / 438 bytes left |
 | Iframe reload, selection | true: `onPageNavigated` returns early for a frame, and `checkFrameDocument` does not end the picker | 102/2 `iframe-reload-selection` |
 | Iframe reload, gone | true: every `E_NOTFOUND` of the selected frame counts as gone | 102/3 `iframe-reload-not-gone` |
 | False leaks | true, both; and also the rows of a `repeat` with `view-cache`, found while proving them | 102/4 `v1-cached-no-leak` |
@@ -2984,6 +2984,12 @@ Checked against HEAD:
 | Two answers for agents | true | 102/12 `agent-two-answers` |
 | Unsteady tests | five have a lead, no cause is proven; `aurelia1-devtools` has no log | 102/13 `steady-browser-tests` |
 | Backlog | about 100 rows are marked open | 102/14 `backlog-true` |
+
+### Found while building
+
+| Finding | State | Note |
+|---|---|---|
+| `tests/profiler-tab.spec.ts` can fail or hang after other test files in one process | open | seen in 102/1 with the 36 files from `hook-services` to `validation-tab`: "saves the profile through a blob link" failed in 2 of 3 repeated runs, and in the third, as in 2 of 2 with the scripts from before the item, many tests ran into the limit of 5 s. Alone and with `--isolate` all 1,317 pass. Something an earlier file leaves behind; the cause is not known |
 
 ### Not in this round
 

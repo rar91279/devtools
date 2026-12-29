@@ -222,3 +222,11 @@ A change that shrinks the hook, the plugin script or the agent script SHALL keep
 #### Scenario: Same answers of the agent tools [unit]
 - **WHEN** the scripts are smaller
 - **THEN** the tests of the tools and of the plugins pass without a change to them
+
+#### Scenario: Shorter spelling [unit]
+- **WHEN** a page script with `const` in code, in a text and in a regular expression goes through the production build
+- **THEN** only the declarations read `let`, and the texts are unchanged
+
+#### Scenario: Watch build [unit]
+- **WHEN** a watch build runs
+- **THEN** the page scripts are not rewritten
