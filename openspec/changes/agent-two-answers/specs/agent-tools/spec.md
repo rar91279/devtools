@@ -12,6 +12,10 @@
 - **WHEN** an activity has two long frames and `user-list` took most of the longer one
 - **THEN** `longFrame` has its length and names `user-list` with the time the Profiler shows
 
+#### Scenario: Nobody took most [unit]
+- **WHEN** no component took at least half of the long frame
+- **THEN** `longFrame` has only `ms`
+
 #### Scenario: No long frame [unit]
 - **WHEN** an activity has none
 - **THEN** it has no `longFrame`
@@ -28,5 +32,5 @@ Each error SHALL have the `value` that the Validation tab shows. The message and
 - **THEN** the error has the value `"Al"`
 
 #### Scenario: Hidden value [unit]
-- **WHEN** the refused property is `user.password`
-- **THEN** message and value are `[hidden]`, and an empty value stays away
+- **WHEN** the refused property is `user.password`, or an object whose preview holds the key `password`
+- **THEN** the value is `[hidden]`; an error without a value has none

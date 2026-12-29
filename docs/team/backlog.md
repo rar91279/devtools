@@ -2708,7 +2708,7 @@ Checked against HEAD:
 | The first frame of Dispatched from and Published from is the first one that is not Aurelia by its URL; in a bundle Aurelia's frames fold above yours | closed by 100/6 | the frames above yours fold, also one alone; the place of a warning shows only once it is known. The order of the frames stays, so nothing jumps |
 | The performance track writes "(gone) → x" when the page dropped the old object; the panel leaves the old value out | built, 101/8 | needs bytes in hook.js |
 | A component whose only `& validate` binding stands in an `if` or `repeat` and whose view-model holds no controller has no Validation section | open | the template read lists the component's own bindings only; found while building 99/17 |
-| Agents get "Most time in" and "Slowest step" as lines | picked, 102/12, without the slowest step | hook-agents.js has 5 bytes left; `aurelia_profiler` with `component` lists the steps of one startup |
+| Agents get "Most time in" and "Slowest step" as lines | done in 102/12, without the slowest step | `longFrame.mostTimeIn` in the answer of `stop`; the step is a row of its own under round 102 |
 | Agents get "still waiting at Stop" on a slowest row that had not finished | open | hook-agents.js has 6 bytes left; the time of the activity is right there since 99/4 |
 | Agents still read "layer" in the notes of `aurelia_timeline` and `aurelia_issues` | ruled out | it is the name of the parameter they pass |
 | Agents get the place in the generated file | open | the page has no source map; 99/2 writes it down |
@@ -2801,7 +2801,7 @@ The flaky `messaging-panel.spec.ts:68`: no fault of the panel. The log of the ru
 
 | Finding | Decision | Reason |
 |---|---|---|
-| Agents get the method behind "Most time in", store actions in `aurelia_timeline`, and the value of a validation error | picked in part, 102/12: the component behind "Most time in" and the value of an error; the method and the store actions stay open | `hook-agents.js` has 13 bytes left; the actions need hook bytes. They read actions with the store tool |
+| Agents get the method behind "Most time in", store actions in `aurelia_timeline`, and the value of a validation error | done in part in 102/12: the component behind "Most time in" and the value of an error; the method and the store actions stay open, with their row under round 102 | the actions need hook bytes. They read actions with the store tool |
 | The Value of a validation error is empty for an `@observable` property on Aurelia 1, and on Aurelia 2 when `@observable` stands on the class | built, 101/13 | read from what Aurelia stores; on a field of Aurelia 2 such an error even broke the whole tab |
 | The Vite dev server as editor on another address (`https`, an address in the network, `*.localhost`) | open | the manifest allows only `http://localhost` and `http://127.0.0.1`; without a permission the answer cannot be read. JetBrains IDEs stay the default there |
 | An app served below a path like `/aurelia-app/src/` counts as framework code in stacks | open | the path looks like the one of an Aurelia package outside `node_modules`; telling them apart needs a list of package names in `hook.js`. The webpack form `webpack://aurelia-app/src/` is app code |
@@ -2981,7 +2981,7 @@ Checked against HEAD:
 | Editor | true | 102/9 `editor-scripts-once`, built 2026-12-29, no hook bytes |
 | Key in the property list | **already built** by 3f8ebaad (round 99): → and ← work, the shortcut list and the guide name them, unit and browser tests cover them | 102/10, nothing to build |
 | Agent row texts | true: up to 500 warnings of 2,000 characters | 102/11 `agent-row-texts-cut`, built 2026-12-29: `hook-plugins.js` 19,876 (+217, 124 left); the hook keeps at most 200 warnings, not 500 |
-| Two answers for agents | true | 102/12 `agent-two-answers` |
+| Two answers for agents | true | 102/12 `agent-two-answers`, built 2026-12-29: `hook.js` 258,454 (+1,136, 1,546 left), `hook-agents.js` 29,667 (+33, 333 left) |
 | Unsteady tests | five have a lead, no cause is proven; `aurelia1-devtools` has no log | 102/13 `steady-browser-tests` |
 | Backlog | about 100 rows are marked open | 102/14 `backlog-true` |
 
@@ -2999,6 +2999,6 @@ Checked against HEAD:
 
 | Finding | Decision | Reason |
 |---|---|---|
-| Agents get the lifecycle step of "Most time in" | open | 398 bytes more in `hook-agents.js`, 22 over the bar with everything else in; `aurelia_profiler` with `component` lists the steps of one startup |
+| Agents get the lifecycle step of "Most time in" | open | measured in 102/12: 632 bytes more in `hook-agents.js`, 299 over the bar; `aurelia_profiler` with `component` lists the steps of one startup |
 | Agents get store actions in `aurelia_timeline` and the method behind "Most time in" | open | needs bytes in both scripts; the store tool reads the actions |
 | The rows that wait for the user, those with "no fix planned", and wishes nobody checked | open | see "Not taken" in the roadmap |
