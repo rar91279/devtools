@@ -447,7 +447,7 @@ A text, ranking or rule that the panel shows SHALL come to the agent from the sa
 - **THEN** its `text` is the first 500 characters and "…"
 
 ### Requirement: Timeline rows action
-`aurelia_timeline` with `action` `rows` SHALL return the last `limit` Timeline rows (default 100, at most 500), of one `layer` when given, each with its id, time, layer, title, `componentId`, component name, duration, payload, `detail` and cause, masked. It SHALL say when the Timeline is not recording and which layers are off in the panel.
+`aurelia_timeline` with `action` `rows` SHALL return the last `limit` Timeline rows (default 100, at most 500), of one `layer` when given, each with its id, time, layer, title, `componentId`, component name, duration, payload, `detail` and cause, masked. The payloads of an answer SHALL share 20,000 characters, the newest first; a cut one SHALL be a text and the answer SHALL say `truncated`. It SHALL say when the Timeline is not recording and which layers are off in the panel.
 
 #### Scenario: Not recording [unit]
 - **WHEN** the Timeline is not recording and an agent asks for `rows`
@@ -468,6 +468,14 @@ A text, ranking or rule that the panel shows SHALL come to the agent from the sa
 #### Scenario: Hiding off [unit]
 - **WHEN** the hook received an empty pattern and a row payload holds `token: "x"`
 - **THEN** the row's payload holds `token: "x"`
+
+#### Scenario: Large message [unit]
+- **WHEN** two messages of 15,000 characters each are recorded and an agent asks for `rows`
+- **THEN** the newer payload is complete, the older one is a text of the characters that are left, and the answer has `truncated: true`
+
+#### Scenario: Hidden before the cut [unit]
+- **WHEN** a large payload holds an object under `token` behind the place of the cut or across it
+- **THEN** no part of the hidden value is in the answer
 
 ### Requirement: Why a property does not update
 The area `reactivity` SHALL give per property of the Reactivity section `reason` and `fix` in the words of the panel, without the property's name, when the view does not follow it, on Aurelia 1 and 2. A property without a reason SHALL have neither field; those with a reason SHALL come first. `others` SHALL name the properties no binding names that the panel marks in Properties, one entry per reason.

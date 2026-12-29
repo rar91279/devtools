@@ -178,7 +178,7 @@ function setProperty(deps: AgentToolDeps, id: string, name: string, value: unkno
 }
 
 type Judged = (run: (judgement: Judgement) => unknown, max?: number) => unknown;
-/** Calls a method of build/hook-plugins.js, which gets the hidden keys first, and applies Hide values to its answer */
+/** Calls a method of build/hook-plugins.js, which gets the hidden keys first and the mask of Hide values last, and applies Hide values to its answer */
 type Answered = (call: string, ...args: unknown[]) => Promise<any>;
 
 // build/hook-plugins.js comes with the first call that needs it
@@ -196,7 +196,7 @@ function read(deps: AgentToolDeps, area: string, id: string | undefined, secret:
     const [plugin, call] = PLUGIN_AREAS[area];
     return withPlugins(deps, plugin, call, (hook) => judged((judgement) => judgement[area](deps, id, hook[call](area === 'forms' || { filter: id }), secret)));
   }
-  if (area === 'warnings') return answered('agentRows', 500, area);
+  if (area === 'warnings') return answered('agentRows', 500, area, false);
   const call = area === 'services' && id ? 'listRegistrations' : CALLS[area];
   if (!call) return { error: `Unknown area ${area}. Areas: ${AREAS}.` };
   const byId = BY_ID.includes(area);
@@ -269,7 +269,7 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
     if (!judgement) await load();
     return (judgement && mask(await run(judgement), secret, max)) ?? NO_ANSWER;
   };
-  const answered: Answered = (call, ...args) => withPlugins(deps, undefined, call, (hook) => mask(hook[call](secret, ...args), secret));
+  const answered: Answered = (call, ...args) => withPlugins(deps, undefined, call, (hook) => mask(hook[call](secret, ...args, (value: unknown) => mask(value, secret)), secret));
   const profile = ({ action, reload, component, compare }: Args) => {
     const { startProfiling, getProfilingStatus, getTimeline } = deps.hooks;
     if (action === 'start' && reload) {

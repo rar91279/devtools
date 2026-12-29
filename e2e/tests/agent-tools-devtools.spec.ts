@@ -413,6 +413,30 @@ test.describe('Agent tools in real DevTools', () => {
       expect((await runTool(app, 'aurelia_timeline', { action: 'status' })).recording).toBe(false);
     });
 
+    test(`agent reads the rows of a message of 1 MB in a small answer on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('counter').first()).toBeVisible();
+      await waitForHook(app);
+      await app.locator('a.nav-about').click();
+      await expect(app.locator('p.about-page')).toBeVisible();
+      await allowChanges(app);
+      expect((await runTool(app, 'aurelia_timeline', { action: 'start' })).recording).toBe(true);
+      const publish = (payload: object) => runTool(app, 'aurelia_act', { action: 'publish', channel: 'counter:changed', payload });
+      expect((await publish({ label: 'x'.repeat(1_000_000), token: { inner: 'leak' }, value: 1 })).ok).toBe(true);
+      expect((await publish({ label: 'small', value: 2 })).ok).toBe(true);
+
+      const answer = await runTool(app, 'aurelia_timeline', { action: 'rows' });
+      const [large, small] = answer.rows.filter((row: { title: string }) => row.title === 'counter:changed');
+      expect(small.payload).toEqual({ label: 'small', value: 2 });
+      expect(small.truncated).toBeUndefined();
+      expect(typeof large.payload).toBe('string');
+      expect([large.truncated, answer.truncated]).toEqual([true, true]);
+      const text = JSON.stringify(answer);
+      expect(text.length).toBeLessThan(60_000);
+      expect(text.includes('leak')).toBe(false);
+    });
+
     test(`agent finds who wrote a value, with Track updates off, on Aurelia ${version}`, async () => {
       const app = context.pages()[0] ?? (await context.newPage());
       const console: string[] = [];

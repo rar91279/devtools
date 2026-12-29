@@ -7,12 +7,13 @@ import type { PluginKit } from './kit';
 
 interface AgentNode { id: string; name: string; kind: string; item?: string; dialog?: true; children: AgentNode[]; more?: number }
 const MAX_NODES = 2000;
+const MAX_PAYLOADS = 20_000;
 
 const unknown = (what: string, list: string[]) => ({ error: `Unknown ${what}. See ${what}s.`, [`${what}s`]: list });
 const next = (tool: string, args: object, force?: object) => ({ ok: true, force, next: { tool: `aurelia_${tool}`, args } });
 const shows = (result: any, area: string, id?: string) => (result.error ? result : next('read', { area, id }));
 
-function agentRow(row: TimelineRow, rows: TimelineRow[]) {
+function agentRow(row: TimelineRow, rows: TimelineRow[]): Omit<TimelineRow, 'seq'> & { seq: undefined; truncated?: true } {
   const { layer, detail, stack, site } = row;
   const change = detail?.change;
   let { payload } = row;
@@ -84,8 +85,8 @@ export const agentTools = (hook: any, { namesSecret, previewHolds }: Pick<Plugin
     if (own.tl) return configureTimeline({ recording: false });
     return deps.follow(false) ? { ...config, note: 'Only the messages stopped: an agent did not start the Timeline.' } : null;
   },
-  /** gone: the watched property whose watch is over */
-  agentRows(secret: RegExp | null, limit: unknown, layer?: string, gone?: string | false) {
+  /** gone: the watched property whose watch is over; hide applies Hide values, which has to come before a cut. An older build/hook.js hands none over, then nothing is cut */
+  agentRows(secret: RegExp | null, limit: unknown, layer?: string, gone?: string | false, hide?: (value: unknown) => unknown) {
     const snapshot: TimelineSnapshot | HookCallError = hook.getTimeline();
     if ('error' in snapshot) return snapshot;
     const count = Math.min(500, Math.max(1, Math.floor(Number(limit) || 100)));
@@ -99,7 +100,21 @@ export const agentTools = (hook: any, { namesSecret, previewHolds }: Pick<Plugin
       picked.some(({ stack }) => stack === '') && 'A change here is reported later, so the writer is not known; cause says what started it. For a getter, or a property bound to one, watch what the getter reads (comesFrom in reactivity).',
       gone && `${gone} is no longer watched: its component or an object on its path was replaced or removed.`,
     ].filter(Boolean);
-    return { recording, rows: picked.map((row) => agentRow(hideNamedValues(row, secret, namesSecret), snapshot.rows)), note: notes.join(' ') || undefined };
+    let left = MAX_PAYLOADS;
+    let truncated: true | undefined;
+    // the newest first, so the oldest payloads are the ones left out
+    const rows = picked.reverse().map((picked) => {
+      const row = agentRow(hideNamedValues(picked, secret, namesSecret), snapshot.rows);
+      const text = (hide && toText((row.payload = hide(row.payload)))) ?? '';
+      if (text.length > left) {
+        row.payload = text.slice(0, left) || undefined;
+        row.truncated = truncated = true;
+        left = text.length;
+      }
+      left -= text.length;
+      return row;
+    });
+    return { recording, rows: rows.reverse(), truncated, note: notes.join(' ') || undefined };
   },
   agentUpdates(secret: RegExp | null, updates: RecentUpdate[]) {
     if (!secret) return updates;

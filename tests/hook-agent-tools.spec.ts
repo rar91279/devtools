@@ -245,6 +245,69 @@ describe('agent tools', () => {
     expect((await run('aurelia_timeline', { action: 'rows' })).rows.map((row: any) => row.payload)).toEqual(['[hidden]', 'abc']);
   });
 
+  describe('large payloads', () => {
+    const sent = (id: string, payload?: unknown, more: object = {}) => ({ id, seq: 1, t: 1, layer: 'event-bus', title: `sent ${id}`, payload, ...more });
+    const read = async (rows: object[], args: object = {}, hide?: string) => {
+      const { run, setHideKeys } = discover({ timeline: () => ({ rows, dropped: 0, timeOrigin: 0, config: { recording: true, layers: TIMELINE_LAYERS, bufferSize: 500 } }) as any });
+      if (hide !== undefined) setHideKeys(hide);
+      return run('aurelia_timeline', { action: 'rows', ...args });
+    };
+
+    it('shares 20,000 characters among the payloads, the newest first', async () => {
+      const older = { text: 'a'.repeat(15_000) };
+      const newer = { text: 'b'.repeat(15_000) };
+      const answer = await read([sent('r0', { n: 1 }), sent('r1'), sent('r2', older), sent('r3', newer)]);
+      const [left, none, cut, whole] = answer.rows;
+      expect(answer.truncated).toBe(true);
+      expect(whole).toEqual({ id: 'r3', t: 1, layer: 'event-bus', title: 'sent r3', payload: newer });
+      expect(cut.payload).toBe(JSON.stringify(older).slice(0, 20_000 - JSON.stringify(newer).length));
+      expect(cut.truncated).toBe(true);
+      expect(left).toEqual({ id: 'r0', t: 1, layer: 'event-bus', title: 'sent r0', truncated: true });
+      expect(none).toEqual({ id: 'r1', t: 1, layer: 'event-bus', title: 'sent r1' });
+    });
+
+    it('answers a message of 1 MB in a small answer, also through the area warnings', async () => {
+      for (const payload of ['x'.repeat(1_000_000), { text: 'x'.repeat(1_000_000) }]) {
+        expect(JSON.stringify(await read([sent('r1', payload)])).length).toBeLessThan(21_000);
+        const rows = [sent('r1', payload, { layer: 'warnings' })];
+        const { run } = discover({ timeline: () => ({ rows, dropped: 0, timeOrigin: 0, config: { recording: true, layers: TIMELINE_LAYERS, bufferSize: 500 } }) as any });
+        const warnings = await run('aurelia_read', { area: 'warnings' });
+        expect(warnings.truncated).toBe(true);
+        expect(JSON.stringify(warnings).length).toBeLessThan(21_000);
+      }
+    });
+
+    it('says nothing about a cut when the payloads take the 20,000 characters exactly', async () => {
+      const payload = { text: 'a'.repeat(20_000 - '{"text":""}'.length) };
+      const answer = await read([sent('r1', payload)]);
+      expect(answer.rows[0].payload).toEqual(payload);
+      expect('truncated' in answer || 'truncated' in answer.rows[0]).toBe(false);
+    });
+
+    it('hides a value before the cut, wherever the cut falls', async () => {
+      const token = { parts: Array.from({ length: 40 }, () => 'leak') };
+      for (let before = 19_950; before <= 20_010; before++) {
+        const answer = await read([sent('r1', { text: 'a'.repeat(before), token, after: 'b'.repeat(500) })]);
+        expect(answer.truncated).toBe(true);
+        expect(JSON.stringify(answer)).not.toMatch(/leak|parts/);
+      }
+    });
+
+    it('cuts nothing for an older hook, which hands no mask over', () => {
+      const payload = { text: 'a'.repeat(30_000) };
+      const hook = { getTimeline: () => ({ rows: [sent('r1', payload)], dropped: 0, timeOrigin: 0, config: { recording: true, layers: TIMELINE_LAYERS, bufferSize: 500 } }) };
+      const answer: any = agentTools(hook, KIT_HELPERS).agentRows(null, 100);
+      expect(answer.rows[0].payload).toEqual(payload);
+      expect(answer.truncated).toBeUndefined();
+    });
+
+    it('counts a hidden value as the short text that stands for it', async () => {
+      const answer = await read([sent('r1', { n: 1 }), sent('r2', { email: 'a'.repeat(50_000) })], {}, 'email');
+      expect(answer.rows.map((row: any) => row.payload)).toEqual([{ n: 1 }, { email: '[hidden]' }]);
+      expect('truncated' in answer).toBe(false);
+    });
+  });
+
   it('says when the Timeline is not recording', async () => {
     const result = await discover({ timeline: snapshot(false) }).run('aurelia_timeline', { action: 'rows' });
     expect(result.recording).toBe(false);
