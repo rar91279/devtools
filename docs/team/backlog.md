@@ -2841,7 +2841,7 @@ Three notes from a real Aurelia 1 app. The faults are fixed; these points stay.
 | The outline of a layout page that has no elements, or matches no slot of the layout | open | there is nothing to outline |
 | The outline of a component whose nodes stand in the slot of another component | open | it has no box when its own ends left the page; picking it works |
 | Right after a Profiler recording stops, the leak check can report components that nothing holds | built, 101/12; rarely left | measured in the Linux container: a false report in 29 of 30 checks before, in 1 of 30 with one more collection, so the step stays. The Profiler holds no component after *Stop* (read in the code, 101/12). Seen on Linux, 2 of 5 runs; a heap snapshot finds no holder and *Start again* reports none. The guide already says to confirm once |
-| *Sources* of an Aurelia 2 getter with `@computed` that nothing has observed yet finds nothing | picked, 102/5 | found in 101/13, tried in a unit test: `memberSource` in `reactivity.ts` calls `getObserver()` without the object, which throws. Once observed, the getter it finds is the wrapper of Aurelia, read in the code only |
+| *Sources* of an Aurelia 2 getter with `@computed` that nothing has observed yet finds nothing | built, 102/5 | found in 101/13: `memberSource` in `reactivity.ts` called `getObserver()` without the object, which throws. Reproduced with the real decorator: with `deps` it threw for an observed getter too; the wrapper of Aurelia was never opened |
 | After a reload of a page on a Vite dev server, a place in a stack and the *Template* of a selected component can still come from the text that DevTools gives for a moment | open | read in the code only, 101/14. They do not read the scripts again, because a tab asks for many of them; a click on *Editor* of a class that is not found repairs both for later questions |
 | One large message makes an equally large answer of `aurelia_timeline` rows; `aurelia_read` `messages` cuts at 20,000 characters | built, 101/2 | the payloads of one answer share 20,000 characters |
 | Messaging *Copy as JSON* of a payload over 1 MB hides texts under a matching key, but not objects | built, 101/3 | the page hides before the cut, for a message and for a property |
@@ -2974,7 +2974,7 @@ Checked against HEAD:
 | Iframe reload, selection | true: `onPageNavigated` returns early for a frame, and `checkFrameDocument` does not end the picker | 102/2 `iframe-reload-selection`, built 2026-12-29, panel only |
 | Iframe reload, gone | true: every `E_NOTFOUND` of the selected frame counts as gone | 102/3 `iframe-reload-not-gone`, built 2026-12-29, panel only |
 | False leaks | true, both; and also the rows of a `repeat` with `view-cache`, found while proving them | 102/4 `v1-cached-no-leak`, built 2026-12-29: `hook.js` 256,765 (+362, 3,235 left) |
-| `@computed` | true: `getObserver()` without arguments throws | 102/5 `computed-getter-sources` |
+| `@computed` | true: `getObserver()` without arguments throws | 102/5 `computed-getter-sources`, built 2026-12-29: `hook.js` 256,853 (+88, 3,147 left) |
 | `canDeactivate` | true | 102/6 `v1-can-deactivate-named` |
 | Redirect chain | true; the event carries the result object of the pipeline that ended, so each guard can be matched | 102/7 `v1-redirect-chain-guard` |
 | Slot content | true | 102/8 `v1-slot-content-bindings` |
@@ -2992,6 +2992,7 @@ Checked against HEAD:
 | `tests/profiler-tab.spec.ts` can fail or hang after other test files in one process | open | seen in 102/1 with the 36 files from `hook-services` to `validation-tab`: "saves the profile through a blob link" failed in 2 of 3 repeated runs, and in the third, as in 2 of 2 with the scripts from before the item, many tests ran into the limit of 5 s. Alone and with `--isolate` all 1,317 pass. Something an earlier file leaves behind; the cause is not known |
 | When only the selected iframe reloads, the error, warning and update counts of its old document stay on the rows of the new one, where the same id can be another component | open | read in the code while building 102/2: `components-tab.ts` empties `errorCounts`, `warningCounts` and `updateCounts` only for a reload of the page |
 | The default content of an Aurelia 1 `<slot>` that hands its content on is shown after a hidden `if` around it shows again, but the Components tree still leaves it out | open | seen in 102/4 with the real packages in a unit test (happy-dom, not in Chrome): Aurelia shows `help-text` only from the second time on. The same rule stands in `v1WithSlots` in `tree.ts`. Cost not measured |
+| Opening the *Computed* section runs an Aurelia 2 getter with `@computed` that nothing observes | open | seen in 102/5 in a unit test with the real decorator: `extractComputedProperties` in `component-extras.ts` takes `getObserver` on the getter as "Aurelia already runs it", but `@computed` puts it there from the start. Two requirements of `component-inspector` disagree about it, and the guide says that such a getter shows `(…)` and runs only on a click |
 
 ### Not in this round
 
