@@ -16,6 +16,10 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 - **Router**: on Aurelia 1 a navigation that a page refused to leave names it, "cancelled by canDeactivate of OrderForm", when only one page can have done it. Before, it said only "cancelled". After several redirects the guard is named that led to the page shown or stopped the last navigation, "/bills redirected to orders by canActivate of InvoiceList"; before, nobody was. Agents get the same in `payload.guard`.
 
+- **Components**: on Aurelia 1 *Reactivity*, *Template* and the line "Its bindings" of the Elements pane list what is bound in the default content that a `<slot>` shows: texts, attributes, events and child components.
+
+- **Elements pane**: on Aurelia 1 the line "Showing user-card, the component that contains div.card", with its bindings, is back for an element that stands directly in the template of its component. It was missing since 2.0.0-rc.5.
+
 ## [2.0.0-rc.5] - 2026-12-29
 
 Fifth release candidate for 2.0.0. Changes since 2.0.0-rc.4.

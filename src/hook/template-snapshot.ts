@@ -1,4 +1,4 @@
-import { bindingAst, bindingTarget, calledMember, classifyBinding, modeName, templateBindingIds } from './reactivity';
+import { bindingAst, bindingsOf, bindingTarget, calledMember, classifyBinding, modeName, templateBindingIds } from './reactivity';
 import { astKind, extractReferencedNames, unparseExpression } from './expression';
 import { scopeOf, whereIs } from './scope-chain';
 import { isArray, isFunction, listFrom, minOf } from './natives';
@@ -28,15 +28,7 @@ export function createTemplateSnapshots({ detectControllerVersion, formatPreview
     const bindings = [];
 
     try {
-      let bindingList = [];
-
-      if (version === 2) {
-        bindingList = controller.bindings || [];
-      } else {
-        const view = controller.view;
-        bindingList = view?.bindings || [];
-      }
-
+      const bindingList = bindingsOf(controller);
       const ids = templateBindingIds(bindingList);
       for (const binding of bindingList) {
         const id = ids.get(binding);

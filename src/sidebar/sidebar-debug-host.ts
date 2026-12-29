@@ -1070,6 +1070,12 @@ export class SidebarDebugHost {
           info = hook.getCustomElementInfo(target, false);
         }
 
+        // Aurelia 1 also answers for an element that stands directly in a component's template
+        if (info?.customElementInfo && !target.$au && !target.aurelia && !target.au?.controller) {
+          isBindingContext = true;
+          componentHost = target;
+        }
+
         // If no component found via getCustomElementInfo, try to find binding context
         // by walking up the DOM manually looking for $au or .au properties
         if (!info || (!info.customElementInfo && (!info.customAttributesInfo || !info.customAttributesInfo.length))) {

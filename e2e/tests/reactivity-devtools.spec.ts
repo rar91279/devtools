@@ -156,6 +156,26 @@ test.describe('Reactivity section in real DevTools', () => {
     panel.close();
   });
 
+  test("Template and Reactivity list what is bound in the default content of a slot on Aurelia 1", async () => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(`${V1_URL}panels?slots`);
+    await expect(app.locator('.panel-default .info-hint')).toHaveText('Default help');
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    await openCounterReactivity(panel, 'info-panel');
+    await expect.poll(() => panel.eval<boolean>(`!!${ROW('hint')}`), { timeout: 10000 }).toBe(true);
+    await panel.eval(OPEN_ROW('hint'));
+    const steps = () => panel.eval<[number, string][]>(STEPS('hint', 'to')).then((list) => list.map(([, text]) => text));
+    await expect.poll(steps).toEqual(['<i class="info-hint"> text', expect.stringContaining('help-text.text')]);
+    for (const section of ['internals', 'template']) {
+      const header = `document.querySelector('#panel-components inspector-view [data-section="${section}"]')`;
+      await expect.poll(() => panel.eval<boolean>(`!!${header}`)).toBe(true);
+      await panel.eval(`(${header}.getAttribute('aria-expanded') !== 'true' && ${header}.click(), true)`);
+    }
+    const rows = `[...document.querySelectorAll('#panel-components inspector-view .binding-row .binding-expr')].map((el) => el.textContent.trim())`;
+    await expect.poll(() => panel.eval<string[]>(rows), { timeout: 10000 }).toEqual(['title', 'more()', 'hint']);
+    panel.close();
+  });
+
   for (const [fixture, url] of [['Aurelia 2', PROD_URL], ['Aurelia 1', V1_URL]]) test(`user-card's email comes from users[0] in one step and its getter goes to the avatar element on ${fixture}`, async () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(url);

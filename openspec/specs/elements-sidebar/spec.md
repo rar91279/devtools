@@ -154,6 +154,10 @@ When the selected element is inside a component but is not its host, the hook SH
 - **WHEN** the selection is read
 - **THEN** the result lists that binding with its expression, kind and target
 
+#### Scenario: Element directly in the template [unit]
+- **WHEN** the selected element of an Aurelia 1 component has no element of the template around it, or stands in the default content of a slot
+- **THEN** the note names the component and the bindings of the element, as for an element further inside
+
 ### Requirement: Note names the element's bindings
 When the selected element has own bindings, the containing-component note SHALL add "Its bindings: " and up to three of them as written, then "and N more". Without bindings the note SHALL be as before.
 

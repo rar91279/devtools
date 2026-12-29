@@ -4,6 +4,7 @@
     <b class="info-title">${title}</b>
     <slot>
       <button type="button" class="info-more" click.trigger="more()">More</button>
+      <i class="info-hint">${hint}</i>
       <help-text text.bind="hint"></help-text>
     </slot>
   </div>

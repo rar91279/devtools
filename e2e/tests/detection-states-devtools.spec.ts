@@ -114,4 +114,20 @@ test.describe('Detection states in real DevTools', () => {
       sidebar.close();
     });
   }
+
+  test('Aurelia 1: the pane names the bindings of elements in the default content of a slot and directly in the template', async () => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto('http://localhost:4175/panels?slots');
+    await expect(app.locator('.panel-default .info-more')).toBeVisible();
+    const sidebar = await openSidebar(port);
+    for (const [selector, note] of [
+      ['.panel-default .info-more', 'Showing info-panel, the component that contains button.info-more. Its bindings: click.trigger="more()".'],
+      ['.panel-default .info-hint', 'Showing info-panel, the component that contains i.info-hint. Its bindings: ${hint}.'],
+      ['.panel-default .info-panel', 'Showing info-panel, the component that contains div.info-panel.'],
+    ]) {
+      await inspect(sidebar, selector);
+      await expect.poll(() => sidebar.eval<string | null>(CONTEXT_NOTE), { timeout: 15000 }).toBe(note);
+    }
+    sidebar.close();
+  });
 });

@@ -2,7 +2,7 @@ import type { BindingModeName, DataFlowChain, DataFlowHop, DataFlowListener, Dat
 import { HIDDEN, stringifyHidden } from '../shared/hide-secrets';
 import { originalOf } from './vm-hooks';
 import { framesOf, isRepeat, itemPosition, scopeOf, whereIs } from './scope-chain';
-import { elementOf, viewsOf } from './tree';
+import { elementOf, v1WithSlots, viewsOf } from './tree';
 import { componentName, fieldState, observersOn, v1Declaration, v1TemplateController, bindableNames } from './v1';
 import { DETACHED, errorOf } from './error-text';
 import { astKind, unparseExpression } from './expression';
@@ -67,7 +67,11 @@ export const modeName = (mode: unknown, version: 1 | 2): BindingModeName | null 
 
 const versionOf = (controller: Obj): 1 | 2 => (controller.behavior && !controller.definition ? 1 : 2);
 const nameOf = (controller: Obj): string => componentName(controller) || '?';
-const bindingsOf = (controller: Obj): Obj[] => (versionOf(controller) === 1 ? controller.view?.bindings : controller.bindings) ?? [];
+/** Aurelia 1: a view and the default content its slots show, which comes last so that the binding ids of the view stay */
+const v1Shown = (view: Obj | undefined, owner: Obj): Array<Obj | undefined> => [view, ...v1WithSlots(view, owner).slice(1)];
+const viewBindings = (view: Obj, tc: Obj): Obj[] => v1Shown(view, tc).flatMap((shown) => shown?.bindings ?? []);
+const v1Controllers = (view: Obj | undefined, owner: Obj): Obj[] => v1Shown(view, owner).flatMap((shown) => shown?.controllers ?? []);
+export const bindingsOf = (controller: Obj): Obj[] => (versionOf(controller) === 1 ? viewBindings(controller.view, controller) : controller.bindings ?? []);
 export const bindablesOf = (controller: Obj): string[] =>
   bindableNames(controller);
 const kindOf = (node: Obj): string | undefined => node.$kind ?? node.kind ?? node.type ?? node.constructor?.name;
@@ -420,7 +424,7 @@ export function bindingsOn(node: Obj, controller: Obj): ElementBinding[] {
     out.push({ ...(id && { id }), type, expression: unparseExpression(ast) ?? '', target: bindingTarget(binding!, type), ...(mode && { mode }), ...(attr && { attr }) });
   };
   own.forEach(add);
-  if (v1) for (const child of controller.view?.controllers ?? []) for (const bound of child.boundProperties ?? []) add(bound?.binding);
+  if (v1) for (const child of v1Controllers(controller.view, controller)) for (const bound of child.boundProperties ?? []) add(bound?.binding);
   eachViewBinding(controller, add);
   return out;
 }
@@ -429,20 +433,20 @@ export function bindingsOn(node: Obj, controller: Obj): ElementBinding[] {
 function eachViewBinding(controller: Obj, add: (binding: Obj | undefined) => void) {
   const v1 = versionOf(controller) === 1;
   let views = 0;
-  const controllersIn = (bindings: Obj[], v1Controllers: Obj[]): Obj[] => (v1 ? v1Controllers : [...new Set(bindings.map((b) => b?.target?.$controller))]).filter(isTemplateController);
+  const controllersIn = (bindings: Obj[], children: Obj[]): Obj[] => (v1 ? children : [...new Set(bindings.map((b) => b?.target?.$controller))]).filter(isTemplateController);
   const visit = (tcs: Obj[]) => {
     for (const tc of tcs) {
       for (const view of renderedViews(tc)) {
         if (++views > VIEW_CAP) return;
-        const bindings: Obj[] = view.bindings ?? [];
-        const children: Obj[] = v1 ? (view.controllers ?? []) : [];
+        const bindings = viewBindings(view, tc);
+        const children = v1 ? v1Controllers(view, tc) : [];
         bindings.forEach(add);
         for (const child of children) for (const bound of (child.boundProperties ?? []) as Obj[]) add(bound?.binding);
         visit(controllersIn(bindings, children));
       }
     }
   };
-  visit(controllersIn(bindingsOf(controller), controller.view?.controllers ?? []));
+  visit(controllersIn(bindingsOf(controller), v1Controllers(controller.view, controller)));
 }
 
 const leaf = (hop: DataFlowHop): FlowNode => ({ hop, count: 1, children: null, more: 0 });
@@ -459,7 +463,7 @@ function tcNode(tc: Obj, binding: Obj, read: boolean, frames: Set<unknown> | nul
 }
 
 /** The hops of one binding list (a component's own template or one view), in binding order; template controllers that do not read the value are entered last and kept only with an inner hop */
-function hopsIn(controller: Obj, bindings: Obj[], v1Controllers: Obj[] | null, frames: Set<unknown> | null, flow: Flow): FlowNode[] {
+function hopsIn(controller: Obj, bindings: Obj[], children: Obj[] | null, frames: Set<unknown> | null, flow: Flow): FlowNode[] {
   const version = versionOf(controller);
   const out: FlowNode[] = [];
   const entered = new Set<Obj>();
@@ -485,7 +489,7 @@ function hopsIn(controller: Obj, bindings: Obj[], v1Controllers: Obj[] | null, f
     else out.push(leaf({ componentId: null, ...elementPart(binding.target), property: isTextNode(binding.target) ? 'text' : bindingTarget(binding, type), expression, mode, listeners: [] }));
   }
   // Aurelia 1 keeps the bindings into template controllers and children on their controllers (boundProperties)
-  for (const child of v1Controllers ?? []) {
+  for (const child of children ?? []) {
     const tc = isTemplateController(child);
     for (const { binding } of (child.boundProperties ?? []) as Obj[]) {
       if (!binding) continue;
@@ -543,7 +547,7 @@ function controllerNode(tc: Obj, binding: Obj, expression: string, mode: Binding
     const inner = new Set(frames);
     if (frame) inner.add(frame);
     const counted = new Set<string>();
-    for (const hop of hopsIn(tc, view.bindings ?? [], v1 ? (view.controllers ?? []) : null, inner, flow)) merge(node.children!, hop, counted);
+    for (const hop of hopsIn(tc, viewBindings(view, tc), v1 ? v1Controllers(view, tc) : null, inner, flow)) merge(node.children!, hop, counted);
   }
   return node;
 }
@@ -560,7 +564,7 @@ function flatten(nodes: Iterable<FlowNode>, depth: number, out: DataFlowHop[]): 
 function downstream(controller: Obj, reads: Reads, deps: DataFlowDeps, v1List: () => Obj[]): DataFlowHop[] {
   const v1 = versionOf(controller) === 1;
   const flow: Flow = { reads, deps, owner: controller, views: 0, listed: new Set() };
-  const to = flatten(hopsIn(controller, bindingsOf(controller), v1 ? (controller.view?.controllers ?? []).filter(isTemplateController) : null, null, flow), 0, []);
+  const to = flatten(hopsIn(controller, bindingsOf(controller), v1 ? v1Controllers(controller.view, controller).filter(isTemplateController) : null, null, flow), 0, []);
   if (v1) to.push(...v1Children(controller, v1List(), reads, deps, flow.listed));
   return to;
 }
@@ -637,7 +641,7 @@ export function buildDataFlow(controller: Obj, deps: DataFlowDeps): DataFlowSnap
       if (ast && classifyBinding(binding, ast as Obj) !== 'listener') rootsOf(ast, own);
     }
     if (version === 1) {
-      for (const child of (controller.view?.controllers ?? []) as Obj[]) {
+      for (const child of v1Controllers(controller.view, controller)) {
         for (const { binding } of (child.boundProperties ?? []) as Obj[]) if (binding?.source?.bindingContext === vm) rootsOf(readAst(binding), own);
       }
     }
