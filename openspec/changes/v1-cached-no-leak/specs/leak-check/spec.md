@@ -26,3 +26,27 @@ On Aurelia 1 a removed component SHALL count as kept for reuse when it stands in
 #### Scenario: Cached layout in Chrome [e2e]
 - **WHEN** the leak check runs over two pages of the Aurelia 1 fixture that share a layout with `view-cache`
 - **THEN** no component is listed as leaked
+
+## MODIFIED Requirements
+
+### Requirement: Kept, footer and next steps
+The results SHALL then show a collapsed disclosure "Kept for reuse by Aurelia (<n>)" with "These are expected: cached views and reused route components.", and always "Objects you logged to the Console or selected in Elements stay in memory until you clear the Console or select another element." "Start again" SHALL return to step 1 and "Close" SHALL bring the table back.
+
+#### Scenario: Kept collapsed [unit]
+- **WHEN** a report has two kept components
+- **THEN** "Kept for reuse by Aurelia (2)" has `aria-expanded="false"`
+
+### Requirement: Aurelia 1 kept for reuse
+On Aurelia 1 a removed component still in memory SHALL count as kept for reuse when its view is held by an `if`/`else` of the app that caches its view, also when a hidden or cached view holds that `if`, or by the router's current view ports.
+
+#### Scenario: Cached if [unit]
+- **WHEN** a removed v1 component's view is the cached view of a bound `if`
+- **THEN** it is counted under "Kept for reuse by Aurelia" and not listed as a leak
+
+#### Scenario: Cached if in a layout page or a dialog [unit]
+- **WHEN** that `if` stands in the page of a router layout or in an open dialog
+- **THEN** the component is counted as kept for reuse too
+
+#### Scenario: If inside a hidden view [unit]
+- **WHEN** an `if` hid its component before the `if` or cached row around it was hidden
+- **THEN** the component is counted as kept for reuse too

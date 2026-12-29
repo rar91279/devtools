@@ -2836,8 +2836,8 @@ Three notes from a real Aurelia 1 app. The faults are fixed; these points stay.
 | The leak check probably reports what an open Aurelia 2 dialog keeps in a cached `if` | built, 101/12 | reproduced in a unit test; +24 bytes in `hook.js` |
 | With `view-cache` on a layout the page shown before can be a second row | built, 101/6 | Aurelia keeps its view among the children of the layout; only the page that is shown is listed |
 | Content that a cached Aurelia 1 layout keeps from an earlier page | open | found in 101/6: Aurelia leaves the old nodes in the slot, visible but unbound. Picking one gives the page that is shown, and the outline of that page covers them too. Cost not measured |
-| The leak check probably reports a layout with `view-cache`, and its page, while they wait in Aurelia's view cache | picked, 102/4: proven | read in the code only, in 101/6: the check does not read the cache of the view factory |
-| The leak check probably reports the default content of an Aurelia 1 `<slot>` that hands its content on, in a cached `if` that is hidden | picked, 102/4: proven for a plain `<slot>` | read in the code only, at the checkpoint of group 2: Aurelia makes that content but never shows it, and the walk of the check leaves it out as the tree does |
+| The leak check probably reports a layout with `view-cache`, and its page, while they wait in Aurelia's view cache | built, 102/4 | read in the code only, in 101/6: the check does not read the cache of the view factory |
+| The leak check probably reports the default content of an Aurelia 1 `<slot>` that hands its content on, in a cached `if` that is hidden | built, 102/4 | read in the code only, at the checkpoint of group 2: Aurelia makes that content but never shows it, and the walk of the check leaves it out as the tree does |
 | The outline of a layout page that has no elements, or matches no slot of the layout | open | there is nothing to outline |
 | The outline of a component whose nodes stand in the slot of another component | open | it has no box when its own ends left the page; picking it works |
 | Right after a Profiler recording stops, the leak check can report components that nothing holds | built, 101/12; rarely left | measured in the Linux container: a false report in 29 of 30 checks before, in 1 of 30 with one more collection, so the step stays. The Profiler holds no component after *Stop* (read in the code, 101/12). Seen on Linux, 2 of 5 runs; a heap snapshot finds no holder and *Start again* reports none. The guide already says to confirm once |
@@ -2973,7 +2973,7 @@ Checked against HEAD:
 | Room | little code is repeated after round 101; the minifier keeps `const`, 1,784 times in `hook.js` | 102/1 `hook-room-102`, built 2026-12-29: 3,597 / 341 / 363 / 438 bytes left |
 | Iframe reload, selection | true: `onPageNavigated` returns early for a frame, and `checkFrameDocument` does not end the picker | 102/2 `iframe-reload-selection`, built 2026-12-29, panel only |
 | Iframe reload, gone | true: every `E_NOTFOUND` of the selected frame counts as gone | 102/3 `iframe-reload-not-gone`, built 2026-12-29, panel only |
-| False leaks | true, both; and also the rows of a `repeat` with `view-cache`, found while proving them | 102/4 `v1-cached-no-leak` |
+| False leaks | true, both; and also the rows of a `repeat` with `view-cache`, found while proving them | 102/4 `v1-cached-no-leak`, built 2026-12-29: `hook.js` 256,765 (+362, 3,235 left) |
 | `@computed` | true: `getObserver()` without arguments throws | 102/5 `computed-getter-sources` |
 | `canDeactivate` | true | 102/6 `v1-can-deactivate-named` |
 | Redirect chain | true; the event carries the result object of the pipeline that ended, so each guard can be matched | 102/7 `v1-redirect-chain-guard` |
@@ -2991,6 +2991,7 @@ Checked against HEAD:
 |---|---|---|
 | `tests/profiler-tab.spec.ts` can fail or hang after other test files in one process | open | seen in 102/1 with the 36 files from `hook-services` to `validation-tab`: "saves the profile through a blob link" failed in 2 of 3 repeated runs, and in the third, as in 2 of 2 with the scripts from before the item, many tests ran into the limit of 5 s. Alone and with `--isolate` all 1,317 pass. Something an earlier file leaves behind; the cause is not known |
 | When only the selected iframe reloads, the error, warning and update counts of its old document stay on the rows of the new one, where the same id can be another component | open | read in the code while building 102/2: `components-tab.ts` empties `errorCounts`, `warningCounts` and `updateCounts` only for a reload of the page |
+| The default content of an Aurelia 1 `<slot>` that hands its content on is shown after a hidden `if` around it shows again, but the Components tree still leaves it out | open | seen in 102/4 with the real packages in a unit test (happy-dom, not in Chrome): Aurelia shows `help-text` only from the second time on. The same rule stands in `v1WithSlots` in `tree.ts`. Cost not measured |
 
 ### Not in this round
 
