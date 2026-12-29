@@ -1,6 +1,6 @@
 import type { Judgement } from '../hook/agent-tools';
 import type { Activity, ProfileSnapshotV3 } from '../shared/types';
-import { activityText, duration, limitText, rankInstances, untilLastRow, waitedFor } from '../shared/profile';
+import { activityText, duration, limitText, mostWorkIn, rankInstances, untilLastRow, waitedFor } from '../shared/profile';
 import { MAX_KEPT, compareActivities, matchActivity, summed } from '../shared/profile-compare';
 import { filled } from './answer';
 import { joined } from '../shared/notation';
@@ -64,6 +64,12 @@ function changesSince(before: Activity[], after: Activity[], nameOf: (activity: 
     .map((row) => ({ ...row, before: rounded(row.before), after: rounded(row.after), change: round(row.change) }));
 }
 
+function longFrameOf(activity: Activity) {
+  const [frame] = [...(activity.frames ?? [])].sort((a, b) => b.duration - a.duration);
+  const most = frame && mostWorkIn(frame, activity, true)?.most;
+  return frame && { ms: round(frame.duration), mostTimeIn: most && { name: most.name, ms: round(most.ms), instances: most.count } };
+}
+
 function report(activity: Activity) {
   const { spans, cause } = activity;
   const [slowest] = spans.map((span) => ({ kind: span.kind, label: span.label, name: span.name, componentId: span.componentId, ms: duration(span) })).sort(longestFirst);
@@ -72,6 +78,7 @@ function report(activity: Activity) {
     spans: spans.length,
     slowest,
     cause: cause?.label,
+    longFrame: longFrameOf(activity),
     components: filled(rankInstances(activity).slice(0, MAX_COMPONENTS).map((item) => ({ componentId: item.componentId, name: item.name, ms: round(item.total), own: round(item.own), waiting: round(item.waiting) }))),
     bindings: filled(bindingsOf(activity)),
     waitedFor: filled(waitsOf(activity)),

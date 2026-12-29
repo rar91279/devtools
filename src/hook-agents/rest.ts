@@ -2,7 +2,6 @@ import type { Judgement } from '../hook/agent-tools';
 import { first } from './answer';
 import { HIDDEN } from '../shared/hide-secrets';
 import type { ComponentNode, ComponentTreeSnapshot } from '../shared/types';
-import { writtenBinding } from '../shared/written-binding';
 import { keysOf } from '../hook/natives';
 
 const shown = (value: unknown) => (value === undefined ? 'undefined' : value);
@@ -15,7 +14,7 @@ const controllersIn = (nodes: ComponentNode[]): object[] =>
 /** The bindings of one component as its template writes them, and the template controllers in it */
 export const template: Judgement['template'] = (deps, id, { bindings }, secret) => ({
   bindings: first(bindings.map((binding) => ({
-    binding: writtenBinding(binding),
+    binding: deps.parts.writtenBinding(binding),
     value: secret && deps.parts.namesSecret(`${binding.expression} ${binding.target}`, secret) ? HIDDEN : binding.type === 'listener' ? undefined : shown(binding.value),
   }))),
   controllers: first(controllersIn(deps.parts.lineOf((deps.tree() as ComponentTreeSnapshot).apps ?? [], id)?.at(-1)?.children ?? [])),
@@ -31,8 +30,12 @@ export const forms: Judgement['forms'] = (deps, id, { controllers, more, orphans
   controllers: controllers.filter(({ componentId }) => !id || componentId === id).map((form) => ({
     ...form,
     fields: first(form.fields.map(withoutIndex)),
-    // a message can hold the value
-    errors: form.errors.map(({ value: _, ...error }) => (secret && deps.parts.namesSecret(error.property, secret) ? { ...error, message: HIDDEN } : error)),
+    errors: form.errors.map((error) => ({
+      ...error,
+      // a message can hold the value
+      message: secret && deps.parts.namesSecret(error.property, secret) ? HIDDEN : error.message,
+      value: secret && error.value && deps.parts.hidesPreview(error.property, error.value, secret) ? HIDDEN : error.value,
+    })),
   })),
   more: more || undefined,
   withoutController: id ? undefined : first(orphans.map(withoutIndex)),

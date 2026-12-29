@@ -1,6 +1,5 @@
 import type { AgentToolDeps, Judgement } from '../hook/agent-tools';
 import { answer, filled } from './answer';
-import { reasonText } from '../shared/leak-text';
 import { mergeProblems, type Problem } from '../shared/problems';
 import type { ComponentNode, ComponentTreeSnapshot, LeakReason, MessageLogEntry, PendingActivation, TimelineSnapshot } from '../shared/types';
 
@@ -74,7 +73,7 @@ export const issues: Judgement['issues'] = (deps, slow, versions) => {
   });
   walk(tree?.apps ?? []);
   slow?.forEach(({ type, target, duration, componentId, componentName }) => add(duration, { kind: SLOW, text: `${type} ${target}`, componentId, componentName, ms: duration }));
-  (answer<Array<{ name: string; count: number; reason?: LeakReason }>>(hooks.getLastLeaks) ?? []).forEach(({ name, count, reason }) => add(count, { kind: LEAK, text: reason ? `${name}: ${reasonText(reason)}` : name, componentName: name, count }));
+  (answer<Array<{ name: string; count: number; reason?: LeakReason }>>(hooks.getLastLeaks) ?? []).forEach(({ name, count, reason }) => add(count, { kind: LEAK, text: reason ? `${name}: ${deps.parts.reasonText(reason)}` : name, componentName: name, count }));
   const unheard = new Map<string, number>();
   for (const { framework, delivered, name } of log?.entries ?? []) if (!framework && !delivered.length) unheard.set(name, (unheard.get(name) ?? 0) + 1);
   unheard.forEach((count, name) => add(count, { kind: UNHEARD, text: name, count }));

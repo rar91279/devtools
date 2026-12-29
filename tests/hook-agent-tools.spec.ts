@@ -12,9 +12,11 @@ import { FlowChains } from '@/shared/flow-chains';
 import { appFrame } from '@/shared/stack';
 import { diffStates } from '@/shared/state-diff';
 import { problemRows } from '@/shared/problems';
-import { rankComponents } from '@/shared/profile';
+import { mostTimeIn, rankComponents } from '@/shared/profile';
 import { MAX_KEPT } from '@/shared/profile-compare';
-import { namesSecret } from '@/shared/hide-secrets';
+import { hidesPreview, namesSecret } from '@/shared/hide-secrets';
+import { reasonText } from '@/shared/leak-text';
+import { writtenBinding } from '@/shared/written-binding';
 import { startupOf } from '@/shared/startup';
 import { TIMELINE_LAYERS } from '@/shared/types';
 import { KIT_HELPERS } from './plugin-kit';
@@ -32,7 +34,7 @@ function discover(deps: Partial<AgentToolDeps>, judgement = true) {
   // the page's hook after build/hook-plugins.js extended it
   const page: any = Object.assign(Object.create(deps.hooks ?? {}), { getItemTexts: () => (deps.hooks as any)?.getItemTexts?.() ?? {}, getTimeline: () => (deps.timeline ?? (() => ({ error: 'none' })))(), getComponentTreeV2: () => (deps.tree ?? (() => ({ version: 2, apps: [] })))() });
   Object.assign(page, agentTools(page, KIT_HELPERS));
-  const api = installAgentTools(target, { pageHook: () => page, tree: () => ({ version: 2, apps: [], generatedAt: 0 }), state: () => null, timeline: () => ({ error: 'none' }), set: () => ({ ok: true }), vm: () => undefined, tracking: () => false, followActivations: () => {}, track: () => {}, watch: () => undefined, watching: () => false, recorded: () => {}, follow, parts: { appFrame, diffStates, lineOf, namesSecret }, hooks: { getHostElement: () => null }, ...deps } as AgentToolDeps);
+  const api = installAgentTools(target, { pageHook: () => page, tree: () => ({ version: 2, apps: [], generatedAt: 0 }), state: () => null, timeline: () => ({ error: 'none' }), set: () => ({ ok: true }), vm: () => undefined, tracking: () => false, followActivations: () => {}, track: () => {}, watch: () => undefined, watching: () => false, recorded: () => {}, follow, parts: { appFrame, diffStates, hidesPreview, lineOf, namesSecret, reasonText, writtenBinding }, hooks: { getHostElement: () => null }, ...deps } as AgentToolDeps);
   api.allowAgentActions(true);
   if (judgement) installAgents({ __AURELIA_DEVTOOLS_GLOBAL_HOOK__: api });
   const respondWith = mock((_group: any) => {});
@@ -1729,5 +1731,30 @@ describe('one ranking', () => {
     const { components } = (await run('aurelia_profiler', { action: 'stop' })).activities[0];
     expect(components).toEqual(rankComponents([{ start: 0, end: 30, spans }], false).map((c) => ({ componentId: c.componentId, name: c.name, ms: c.total, own: c.own, waiting: c.waiting })));
     expect(components.map((c: any) => c.name)).toEqual(['app', 'row', 'list', 'slow']);
+  });
+
+  const stopWith = async (activity: object) => {
+    const hooks: Record<string, any> = { startProfiling: () => ({ recording: true }), getProfilingStatus: () => ({ recording: false }), stopProfiling: () => ({ truncated: false, activities: [{ trigger: {}, ...activity }] }) };
+    const { run, api } = discover({ hooks });
+    Object.assign(hooks, api);
+    run('aurelia_profiler', { action: 'start' });
+    return (await run('aurelia_profiler', { action: 'stop' })).activities[0];
+  };
+  const span = (id: number, name: string, start: number, end: number): any => ({ id, parent: null, kind: 'hook', label: 'binding', componentId: `aui-${id}`, name, start, end });
+
+  it('names the longest long frame of an activity and who took most of it, as the Profiler does', async () => {
+    const spans = [span(1, 'app', 0, 60), span(2, 'user-list', 100, 160.04), span(3, 'user-list', 160.04, 240)];
+    const frames = [{ start: 0, duration: 70, blocking: 20 }, { start: 95, duration: 155.04, blocking: 100 }, { start: 260, duration: 55, blocking: 5 }];
+    const { longFrame } = await stopWith({ start: 0, end: 320, spans, frames });
+    const shown = mostTimeIn(frames[1], { start: 0, end: 320, spans }, true)!;
+    expect(shown.step?.method).toBe('binding');
+    expect(longFrame).toEqual({ ms: 155, mostTimeIn: { name: shown.name, ms: shown.ms, instances: shown.count } });
+    expect(longFrame.mostTimeIn).toEqual({ name: 'user-list', ms: 140, instances: 2 });
+  });
+
+  it('gives a long frame no component when none took at least half, and an activity without one no longFrame', async () => {
+    const spans = [span(1, 'app', 0, 30)];
+    expect((await stopWith({ start: 0, end: 100, spans, frames: [{ start: 0, duration: 100, blocking: 50 }] })).longFrame).toEqual({ ms: 100 });
+    for (const more of [{}, { frames: [] }]) expect('longFrame' in (await stopWith({ start: 0, end: 100, spans, ...more }))).toBe(false);
   });
 });

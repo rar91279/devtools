@@ -59,7 +59,7 @@ The controller detail SHALL show, as collapsible sections with their row count i
 - **THEN** the Fields headers read Property, Element, Trigger and Rules, and no column says whether the field has validated
 
 ### Requirement: Value of an error
-The Errors table SHALL show the preview of the value that the property holds. It SHALL be read without running a getter of the app; where only a getter could tell, the cell SHALL be empty. A rule on a path such as `address.city` SHALL show the value at its end. Hide values SHALL apply to it. Agents SHALL get the rule as before and no value. Aurelia 1 and Aurelia 2.
+The Errors table SHALL show the preview of the value that the property holds. It SHALL be read without running a getter of the app; where only a getter could tell, the cell SHALL be empty. A rule on a path such as `address.city` SHALL show the value at its end. Hide values SHALL apply to it. Agents SHALL get the same value. Aurelia 1 and Aurelia 2.
 
 #### Scenario: Empty name [unit]
 - **WHEN** the required `name` is an empty string

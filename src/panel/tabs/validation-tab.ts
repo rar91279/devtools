@@ -1,7 +1,7 @@
 import { resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { formatNumber, plural } from '../../shared/notation';
-import { HIDDEN, namesSecret, previewHolds } from '../../shared/hide-secrets';
+import { HIDDEN, hidesPreview } from '../../shared/hide-secrets';
 import { noErrorsText } from '../../shared/validation-text';
 import type { StatusSource } from '../status';
 import { readHidePattern } from '../../sidebar/preferences';
@@ -24,9 +24,8 @@ const TREE_COALESCE_MS = 300;
 const V2_WAY = 'newInstanceForScope(IValidationController)';
 const V1_WAY = 'NewInstance.of(ValidationController)';
 
-// a quoted text is a string, which holds no keys
 const shownValue = ({ property, value = '' }: ValidationErrorRow, hide: RegExp | null): string =>
-  value && hide && (namesSecret(property, hide) || (!value.startsWith('"') && previewHolds(value, hide))) ? HIDDEN : value;
+  value && hide && hidesPreview(property, value, hide) ? HIDDEN : value;
 
 /** The Validation tab: the page's validation controllers; its page code is the on-demand build/hook-plugins.js */
 export class ValidationTab implements StatusSource {

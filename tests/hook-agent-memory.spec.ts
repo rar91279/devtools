@@ -139,7 +139,7 @@ describe('aurelia_memory on the installed hook', () => {
 describe('memory', () => {
   const counts = (extra: object = {}) => ({ components: 3, views: 1, bindings: 10, messageSubscribers: 9, signalSubscribers: 0, domNodes: 20, listeners: 4, ...extra });
   const deps = (step: string, result?: object) =>
-    ({ hooks: { getLeakCheckStatus: () => ({ step, agent: true }) }, leakStep: (_step: string, done: (r: unknown) => void) => result && done(result) }) as unknown as AgentToolDeps;
+    ({ hooks: { getLeakCheckStatus: () => ({ step, agent: true }) }, parts: { reasonText }, leakStep: (_step: string, done: (r: unknown) => void) => result && done(result) }) as unknown as AgentToolDeps;
 
   it('gives reasons, growth and what is kept in the words of the Memory tab', async () => {
     const reason = { kind: 'listener', target: 'window', type: 'resize', hook: 'attached' } as const;

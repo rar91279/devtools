@@ -1,5 +1,7 @@
 import { AGENT_ACTIONS_LABEL } from '../shared/agent-actions';
-import { DEFAULT_HIDE_KEYS, HIDDEN, secretPattern, type namesSecret } from '../shared/hide-secrets';
+import { DEFAULT_HIDE_KEYS, HIDDEN, secretPattern, type hidesPreview, type namesSecret } from '../shared/hide-secrets';
+import type { reasonText } from '../shared/leak-text';
+import type { writtenBinding } from '../shared/written-binding';
 import { toJson } from '../shared/value-preview';
 import { listen } from './listen';
 import { TIMELINE_LAYERS } from '../shared/types';
@@ -45,8 +47,8 @@ export interface AgentToolDeps {
   /** off: why an agent may not change the app, so not create an observer either */
   watch: (id?: string, path?: string, off?: HookCallError | false) => HookCallError | undefined;
   watching: () => boolean;
-  /** parts hook.js holds anyway, so build/hook-agents.js needs no second copy */
-  parts: { appFrame: typeof appFrame; diffStates: typeof diffStates; lineOf: typeof lineOf; namesSecret: typeof namesSecret; storeRoot: (name: string, index?: number) => any };
+  /** parts hook.js holds, so build/hook-agents.js needs no copy; the last two only because they have no room there */
+  parts: { appFrame: typeof appFrame; diffStates: typeof diffStates; hidesPreview: typeof hidesPreview; lineOf: typeof lineOf; namesSecret: typeof namesSecret; reasonText: typeof reasonText; storeRoot: (name: string, index?: number) => any; writtenBinding: typeof writtenBinding };
 }
 
 /** hide: applies Hide values, for a value that is cut to a text */

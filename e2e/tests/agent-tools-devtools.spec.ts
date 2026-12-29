@@ -226,7 +226,7 @@ test.describe('Agent tools in real DevTools', () => {
       const read = (area: string, id?: string) => runTool(app, 'aurelia_read', { area, id });
       await expect.poll(async () => (await read('forms')).controllers[0]?.errors.length, { timeout: 10000 }).toBe(1);
       const { controllers } = await read('forms');
-      expect(controllers[0]).toMatchObject({ component: form.name, fields: [{ property: 'name', element: `input${form.input}`, rules: 'required' }], errors: [{ property: 'name', rule: 'required', message: expect.stringContaining('is required') }] });
+      expect(controllers[0]).toMatchObject({ component: form.name, fields: [{ property: 'name', element: `input${form.input}`, rules: 'required' }], errors: [{ property: 'name', rule: 'required', message: expect.stringContaining('is required'), value: '""' }] });
       expect((await read('forms', controllers[0].componentId)).controllers.length).toBe(1);
 
       const texts = await read('i18n');
@@ -702,6 +702,21 @@ test.describe('Agent tools in real DevTools', () => {
       const { activities } = await runTool(app, 'aurelia_profiler', { action: 'stop' });
       const waits = activities.flatMap((activity: { waitedFor?: unknown[] }) => activity.waitedFor ?? []);
       expect(waits).toContainEqual({ request: `GET ${version === 2 ? '/users/1.json' : '/api/users/1'}`, ms: expect.any(Number), status: 200, by: 'user-detail' });
+    });
+
+    test(`agent reads which component took most of a long frame on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(`${url}?profile=slow`);
+      await expect(app.locator('.profile-card-btn')).toBeVisible();
+      await waitForHook(app);
+      expect((await runTool(app, 'aurelia_profiler', { action: 'start' })).recording).toBe(true);
+      await app.locator('.profile-card-btn').evaluate((button: HTMLButtonElement) => void setTimeout(() => button.click()));
+      await expect(app.locator('ul.profile-card li')).toHaveCount(1000);
+      await app.evaluate(() => new Promise<void>((resolve) => new PerformanceObserver((list, observer) => list.getEntries().some((entry: any) => entry.scripts?.some((s: any) => s.duration >= 180)) && (observer.disconnect(), resolve())).observe({ type: 'long-animation-frame', buffered: true })));
+      const { activities } = await runTool(app, 'aurelia_profiler', { action: 'stop' });
+      const { longFrame } = activities.find((activity: any) => activity.longFrame?.mostTimeIn?.name === 'profile-card') ?? {};
+      expect(longFrame).toEqual({ ms: expect.any(Number), mostTimeIn: { name: 'profile-card', ms: expect.any(Number), instances: 1 } });
+      expect(longFrame.mostTimeIn.ms).toBeGreaterThanOrEqual(longFrame.ms / 2);
     });
 
     test(`agent records the start of the page, reads the steps of app and compares two starts, without the Aurelia panel, on Aurelia ${version}`, async () => {

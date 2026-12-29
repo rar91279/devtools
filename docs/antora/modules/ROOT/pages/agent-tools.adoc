@@ -120,7 +120,7 @@ Which action broke the store?::
 . `aurelia_read {"area":"store","id":"default#7"}` gives what action 7 changed, before and after.
 
 Why is this slow?::
-. `aurelia_profiler {"action":"start"}`, the slow action, then `aurelia_profiler {"action":"stop"}` names the slowest components and bindings and the requests they waited for.
+. `aurelia_profiler {"action":"start"}`, the slow action, then `aurelia_profiler {"action":"stop"}` names the slowest components and bindings, the requests they waited for and, as `mostTimeIn` of a `longFrame`, the component that took most of a long frame.
 . For a slow start of the page, when you allow it: `aurelia_profiler {"action":"start","reload":true}`, then `aurelia_profiler {"action":"stop","component":"user-list"}` for the steps of that component.
 . After the fix, the same again with `aurelia_profiler {"action":"stop","compare":true}` names what got faster or slower.
 
@@ -130,7 +130,7 @@ What leaks when I leave this view?::
 . `aurelia_memory {"action":"finish"}` names the components still in memory and what holds them.
 
 Why is the form invalid, or a text not translated?::
-. `aurelia_read {"area":"forms"}` gives the fields, the rules, the errors and whether anything shows them.
+. `aurelia_read {"area":"forms"}` gives the fields, the rules, the errors with the value of the property and whether anything shows them.
 . `aurelia_read {"area":"i18n"}` gives the keys without a text.
 
 == What an agent may do
@@ -224,6 +224,8 @@ Things to know when an answer looks incomplete:
 
 * Long answers are cut and say so with `truncated`, `more` or "…". Ask with an id, a `path` or a `limit`.
 * The payloads and long texts in the `rows` of `aurelia_timeline` share 20,000 characters, the newest first. Long texts are those over 200 characters in `detail`: a warning, an error, a text of a plugin. A longer one is cut, an older one can be missing, and both rows say `truncated`. The title of a row always stays, up to 200 characters. A `layer` without the large rows leaves more room for the others; a smaller `limit` does not. `aurelia_read` with the area `warnings` has the same limit. For messages, `aurelia_read` with the area `messages` and the channel as `id` gives the payloads of that channel alone, also up to 20,000 characters.
+* `longFrame` in the answer of `aurelia_profiler` is the longest long frame of an activity. Its `mostTimeIn` is missing when no component took at least half of it, and it does not name the lifecycle method, which the panel does: `stop` with `component` lists the steps of the first start of a component.
+* A `value` in the answer of `forms` is the short text that the Validation tab shows for what the property holds now. It is missing where only a getter of the app could tell it.
 * A change of a property that you watch in the panel has the place that wrote it as `site`; the agent's own watch gives the `stack`.
 * Places in answers (`site`, `subscribedAt`, stacks) have the line of the file as the page runs it, which can differ from your source file: the page cannot read source maps. The panel shows the line of your source file.
 * An agent watches a value of a service through a component that holds the service, like `aui-3.session.user`; it cannot name the service itself.

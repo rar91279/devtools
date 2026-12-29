@@ -27,6 +27,9 @@ export const previewHolds = (text: string, pattern: RegExp): boolean => [...text
 /** Whether an expression or target names a hidden key; each name is tested with and without its hyphens, so an anchored pattern matches it too */
 export const namesSecret = (text: string | undefined, pattern: RegExp): boolean => [/[^\p{L}\w$-]+/u, /[^\p{L}\w$]+/u].some((gap) => text?.split(gap).some((name) => pattern.test(name)));
 
+/** Whether Hide values hides the preview of a value: by its name, or by a key in it; a quoted text is a string, which holds no keys */
+export const hidesPreview = (name: string, text: string, pattern: RegExp): boolean => namesSecret(name, pattern) || (!text.startsWith('"') && previewHolds(text, pattern));
+
 const STRING_ENTRY = /"((?:[^"\\]|\\.)*)"(\s*:\s*)"(?:[^"\\]|\\.)*"/g;
 
 /** Hides matching keys in JSON text the page built; keeps the page's 2-space layout. */

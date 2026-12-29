@@ -5,14 +5,17 @@ import { installAgents } from '@/hook-agents/index';
 import { installPlugins } from '@/hook-plugins/index';
 import { appFrame } from '@/shared/stack';
 import { diffStates } from '@/shared/state-diff';
-import { namesSecret } from '@/shared/hide-secrets';
+import { hidesPreview, namesSecret } from '@/shared/hide-secrets';
+import { reasonText } from '@/shared/leak-text';
+import { writtenBinding } from '@/shared/written-binding';
 import { importFresh } from './helpers';
 
+const PARTS = { appFrame, diffStates, hidesPreview, lineOf, namesSecret, reasonText, writtenBinding };
 const STACK = 'at Ea.publish (http://x/node_modules/@aurelia/kernel.js:1:1)\nat Counter.increment (http://x/src/counter.ts:23:13)';
 
 function reader(hooks: Record<string, any>, deps: Partial<AgentToolDeps> = {}, hide?: string) {
   const target = new EventTarget();
-  const api = installAgentTools(target, { hooks, pageHook: () => hooks, followActivations: () => {}, parts: { appFrame, diffStates, lineOf, namesSecret }, ...deps } as unknown as AgentToolDeps);
+  const api = installAgentTools(target, { hooks, pageHook: () => hooks, followActivations: () => {}, parts: PARTS, ...deps } as unknown as AgentToolDeps);
   installAgents({ __AURELIA_DEVTOOLS_GLOBAL_HOOK__: api });
   if (hide) api.setHideKeys(hide);
   let group: any;
@@ -80,7 +83,7 @@ describe('store area', () => {
   ];
   const setup = (more: object = {}, roots = states) => {
     const getStoreSnapshot = mock((name?: string) => (name === 'nope' ? { error: 'No store named "nope"' } : { status: 'ok', store: 'main', stores: [{ name: 'main', source: 'state' }], state: roots[1], actions, currentIndex: 1, timeTravel: false, ...more }));
-    return { getStoreSnapshot, read: reader({ getStoreSnapshot }, { parts: { appFrame, diffStates, lineOf, namesSecret, storeRoot: (_name: string, index?: number) => (roots[index!] ? { root: roots[index!] } : { error: 'not-found' }) } }) };
+    return { getStoreSnapshot, read: reader({ getStoreSnapshot }, { parts: { ...PARTS, storeRoot: (_name: string, index?: number) => (roots[index!] ? { root: roots[index!] } : { error: 'not-found' }) } }) };
   };
 
   it('gives the state once and the actions without theirs', async () => {
@@ -265,10 +268,15 @@ describe('forms and i18n areas', () => {
   const forms = (more: object = {}) => ({ version: 2, controllers: [form('aui-2'), form('aui-3')], more: 0, orphans: [], ...more });
   const plugins = [{ id: 'au:i18n' }, { id: 'au:validation' }];
 
-  it('leaves out the value of an error, as it does with a hook that sends none', async () => {
-    const errors = [{ property: 'name', message: 'Too short.', rule: 'minLength', value: '"Al"' }];
-    const read = reader({ getPlugins: () => plugins, validationSnapshot: () => forms({ controllers: [form('aui-3', { errors })] }) });
-    expect((await read('forms')).controllers[0].errors).toEqual([{ property: 'name', message: 'Too short.', rule: 'minLength' }]);
+  it('gives the value of an error as the Validation tab shows it, hidden by the name, a name in the path or a key in it', async () => {
+    const previews = [['name', '"Al"'], ['city', '""'], ['total', undefined], ['password', '"hunter2"'], ['user.password', '"hunter2"'], ['password', undefined], ['login', '{user: "ann", password: "hunter2"}'], ['note', '"{password: x}"'], ['tags', 'Map(1) {"password" => "hunter2"}']];
+    const errors = previews.map(([property, value]) => ({ property: property!, message: 'Wrong.', rule: 'custom', value }));
+    const read = reader({ getPlugins: () => plugins, validationSnapshot: () => forms({ controllers: [form('aui-3', { errors })] }) }, {}, '^password$');
+    const given = (await read('forms')).controllers[0].errors;
+    // the mask of every answer hides inside a text too, which the tab leaves as typed
+    expect(given.map((error: any) => error.value)).toEqual(['"Al"', '""', undefined, '[hidden]', '[hidden]', undefined, '[hidden]', expect.stringContaining('[hidden]'), '[hidden]']);
+    expect(given.map((error: any) => error.message)).toEqual(previews.map(([property]) => (/password/.test(property!) ? '[hidden]' : 'Wrong.')));
+    expect(JSON.stringify(given)).not.toContain('hunter2');
   });
 
   it('names the field, the rule and the message of each error, and hides the message of a hidden field', async () => {
@@ -319,7 +327,7 @@ describe('forms and i18n areas', () => {
     const w = window as any;
     const i18n = { getLocale: () => 'de', setLocale() {}, i18next: { language: 'de', languages: ['de'], options: { ns: ['app'] }, store: { data: { en: { app: { a: 'A' } }, de: { app: {} } } }, getResource: () => undefined, exists: () => false } };
     const resolvers = new Map<object, object>([[{ friendlyName: 'IContainer' }, { $isResolver: true }], [{ friendlyName: 'I18N' }, { $isResolver: true, _state: i18n }], [{ friendlyName: 'IValidator' }, { $isResolver: true }]]);
-    const validation = { validate() {}, addObject() {}, results: [{ valid: false, propertyName: 'name', message: 'Name is required.', rule: { messageKey: 'required' } }], bindings: new Map(), objects: new Map(), subscribers: new Set() };
+    const validation = { validate() {}, addObject() {}, results: [['name', 'Name is required.'], ['password', 'hunter2 is too short']].map(([propertyName, message]) => ({ valid: false, propertyName, message, object: { name: '', password: 'hunter2' }, rule: { messageKey: 'required' } })), bindings: new Map(), objects: new Map(), subscribers: new Set() };
     const controller = { vmKind: 'customElement', definition: { name: 'forms-page' }, viewModel: { validation }, isActive: true, bindings: [], children: [] };
     w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { __au_devtools_prehook__: 1, apps: [{ aurelia: { container: { resolvers }, root: { controller } }, host: null, startedAt: 1 }], buffer: [], dropped: 0, version: 2, emit() {}, redux: { connections: [], shim: null } };
     const { asked, post } = answerScripts(w);
@@ -328,7 +336,7 @@ describe('forms and i18n areas', () => {
       let group: any;
       window.dispatchEvent(Object.assign(new Event('devtoolstooldiscovery'), { respondWith: (g: unknown) => (group = g) }));
       const read = (area: string) => group.tools.find((tool: any) => tool.name === 'aurelia_read').execute({ area });
-      expect((await read('forms')).controllers).toMatchObject([{ component: 'forms-page', errors: [{ property: 'name', rule: 'required', message: 'Name is required.' }] }]);
+      expect((await read('forms')).controllers).toMatchObject([{ component: 'forms-page', errors: [{ property: 'name', rule: 'required', message: 'Name is required.', value: '""' }, { property: 'password', message: '[hidden]', value: '[hidden]' }] }]);
       expect(await read('i18n')).toMatchObject({ locale: 'de', untranslated: [{ key: 'a', ns: 'app', locales: ['en'] }] });
       expect(asked).toEqual(['plugins']);
     } finally {

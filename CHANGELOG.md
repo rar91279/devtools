@@ -4,6 +4,10 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 ## [Unreleased]
 
+### Added
+
+- **Agent tools**: `aurelia_profiler` with `stop` names the component that took most of the longest long frame of an activity, as "Most time in" of the Profiler does, and `aurelia_read` with the area `forms` gives the value beside each error, as the Validation tab shows it, `[hidden]` where *Hide values* matches. Aurelia 1 and 2.
+
 ### Fixed
 
 - **Components**: when only the iframe of the selected component reloads, the tab finds the same component again, as after a reload of the page. Before, the inspector could show another component of the new document without a word. The element picker stops then too. Aurelia 1 and 2.

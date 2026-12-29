@@ -1,7 +1,7 @@
 import type { AgentToolDeps, Judgement } from '../hook/agent-tools';
 import { filled } from './answer';
 import { joined } from '../shared/notation';
-import { KEPT_TEXT, STEP_TEXT, growthLines, noLeaksText, noReasonText, reasonText } from '../shared/leak-text';
+import { KEPT_TEXT, STEP_TEXT, growthLines, noLeaksText, noReasonText } from '../shared/leak-text';
 import type { HookCallError, LeakCheckStatus, LeakReport } from '../shared/types';
 
 // the garbage collection of a large page takes seconds
@@ -19,10 +19,10 @@ const devtools = (deps: AgentToolDeps, step: 'next' | 'finish') => new Promise<a
   });
 });
 
-function found({ gc, leaked, kept, before, after }: LeakReport) {
+function found({ parts }: AgentToolDeps, { gc, leaked, kept, before, after }: LeakReport) {
   const growth = growthLines(before, after, leaked);
   return {
-    leaked: leaked.map(({ name, className, count, reasons }) => ({ name, className, count, reasons: reasons.length ? reasons.map(reasonText) : [noReasonText()] })),
+    leaked: leaked.map(({ name, className, count, reasons }) => ({ name, className, count, reasons: reasons.length ? reasons.map(parts.reasonText) : [noReasonText()] })),
     growth: filled(growth),
     kept: filled(kept),
     note: joined([
@@ -47,5 +47,5 @@ export const memory: Judgement['memory'] = async (deps, action) => {
   if (action !== DUE[step]) return error(`Not now. Call aurelia_memory ${DUE[step]} first.`);
   const result = await devtools(deps, action as 'next' | 'finish');
   if (!result || result.error) return result;
-  return action === 'next' ? { note: `${STEP_TEXT[3]} Then call finish. ${KEEP}` } : found(result);
+  return action === 'next' ? { note: `${STEP_TEXT[3]} Then call finish. ${KEEP}` } : found(deps, result);
 };

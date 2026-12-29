@@ -60,7 +60,9 @@ import { createScopeChain, scopeOf } from './scope-chain';
 import { installAgentTools, lineOf } from './agent-tools';
 import { DETACHED, errorText, guarded } from './error-text';
 import { appFrame, writerFrame } from '../shared/stack';
-import { namesSecret, previewHolds } from '../shared/hide-secrets';
+import { hidesPreview, namesSecret, previewHolds } from '../shared/hide-secrets';
+import { reasonText } from '../shared/leak-text';
+import { writtenBinding } from '../shared/written-binding';
 import { diffStates } from '../shared/state-diff';
 import { unknownElements } from './unknown-elements';
 import { assign, hostedV2, isArray, isAttributeKey, isCustomElement, isFunction, keysOf, levelsOf, listFrom, ownDesc, ownNames, timeNow, viewModelOf } from './natives';
@@ -1095,7 +1097,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       setTimeout(done, ASK_MS);
       postNow('agents-ask', what);
     }),
-    parts: { appFrame, diffStates, lineOf, namesSecret, storeRoot: stores.storeRoot },
+    parts: { appFrame, diffStates, hidesPreview, lineOf, namesSecret, reasonText, storeRoot: stores.storeRoot, writtenBinding },
     follow: (on) => {
       if (on) stores.attachAll(true);
       return messageLog.follow(on);

@@ -503,28 +503,38 @@ export interface MostTime {
 }
 
 /** The component, or instance, that took at least half of a long frame of the activity. Joined updates have no place of their own, so they count only when all events of the activity ran in the frame, and else take no time from their component either. */
-export function mostTimeIn({ start, duration }: LongFrame, activity: Worked, byName: boolean): MostTime | null {
+export function mostWorkIn({ start, duration }: LongFrame, activity: Worked, byName: boolean) {
   const end = start + duration;
   const from = Math.max(start, activity.start);
   const to = Math.min(end, activity.end);
   const whole = activity.start >= start - CLOCK_MS && lastEvent(activity) <= end + CLOCK_MS;
-  const items = new Map<string, MostTime & { steps: Steps }>();
-  const children = childrenOf(activity.spans);
+  const items = new Map<string, { most: MostTime; rows: WorkRow[][] }>();
   const ranked = rankInstances({ spans: activity.spans, start: from, end: to });
   const times = timesWithoutJoined(ranked, from, to);
   for (const { key: instance, name, total, rows } of ranked) {
     const ms = whole ? total : sum(rows.filter((row) => !isJoined(row)), ({ span }) => times.get(span)!);
     if (ms <= 0) continue;
     const key = byName ? `name:${name}` : instance;
-    const item = items.get(key) ?? { key, name, ms: 0, count: 0, steps: new Map() };
-    addSteps(item.steps, rows, children, !whole || hasOwnUpdates(rows) ? (row) => times.get(row.span)! : timeOf);
-    items.set(key, { ...item, ms: item.ms + ms, count: item.count + 1 });
+    let item = items.get(key);
+    if (!item) items.set(key, (item = { most: { key, name, ms: 0, count: 0 }, rows: [] }));
+    item.most.ms += ms;
+    item.most.count++;
+    item.rows.push(rows);
   }
-  const most = [...items.values()].find(({ ms }) => ms >= duration / 2);
-  if (!most) return null;
-  const { steps, ...named } = most;
+  const found = [...items.values()].find(({ most }) => most.ms >= duration / 2);
+  return found && { ...found, times, whole };
+}
+
+/** The same with the lifecycle method that took most of that time */
+export function mostTimeIn(frame: LongFrame, activity: Worked, byName: boolean): MostTime | null {
+  const found = mostWorkIn(frame, activity, byName);
+  if (!found) return null;
+  const { most, times, whole } = found;
+  const steps: Steps = new Map();
+  const children = childrenOf(activity.spans);
+  for (const rows of found.rows) addSteps(steps, rows, children, !whole || hasOwnUpdates(rows) ? (row) => times.get(row.span)! : timeOf);
   const { step } = slowestStep(steps, most.ms);
-  return step ? { ...named, step: { method: step.method, ms: step.ms } } : named;
+  return step ? { ...most, step: { method: step.method, ms: step.ms } } : most;
 }
 
 /** The part of a time range that no component's hook, render or update covers */
