@@ -35,6 +35,9 @@ export function notByValue(value: unknown): boolean {
   return t === 'bigint' || t === 'symbol' || (t === 'number' && !Number.isFinite(value));
 }
 
+/** Kept off a Map or Set: they can change even when frozen */
+const fixedSize = (value: object) => ({ fixedSize: Object.isFrozen(value) ? 'frozen' : !!typedArrayTag(value) || Object.isSealed(value) || undefined });
+
 export function createDebugValues({ debugValueLookup, denyListProps }: DebugValueDeps) {
   let nextDebugId = 0;
   const stableIds = new WeakMap<object, Map<string, number>>();
@@ -213,7 +216,7 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
     const groups = valueGroups(start, end);
     if (groups) {
       return groups.map(([first, last]) => setValueOnDebugInfo(
-        { name: groupName(first, last), groupOf, ...(typedArrayTag(source) ? { fixedSize: true } : {}) },
+        { name: groupName(first, last), groupOf, ...(groupOf === "array" && fixedSize(source)) },
         null,
         source,
         { type: "group", value: "", canEdit: false, expandableValue: new ValueRange(source, groupOf, first, last + 1) }
@@ -321,26 +324,17 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
       debugInfo.canExpand = false;
       debugInfo.canEdit = false;
       let expandableValue;
+      const collection = isArray(value) || typedArrayTag(value) ? "array" : isMapLike(value) ? "map" : isSetLike(value) ? "set" : null;
 
       if (value instanceof Node) {
         debugInfo.canExpand = true;
         debugInfo.type = "node";
         debugInfo.value = value.constructor.name;
         expandableValue = value;
-      } else if (isArray(value) || typedArrayTag(value)) {
+      } else if (collection) {
         debugInfo.canExpand = true;
-        debugInfo.type = "array";
-        if (!isArray(value)) debugInfo.fixedSize = true;
-        debugInfo.value = previewValue(value);
-        expandableValue = value;
-      } else if (isMapLike(value)) {
-        debugInfo.canExpand = true;
-        debugInfo.type = "map";
-        debugInfo.value = previewValue(value);
-        expandableValue = value;
-      } else if (isSetLike(value)) {
-        debugInfo.canExpand = true;
-        debugInfo.type = "set";
+        debugInfo.type = collection;
+        if (collection === "array") assign(debugInfo, fixedSize(value));
         debugInfo.value = previewValue(value);
         expandableValue = value;
       } else if (isFunction(value)) {
@@ -360,6 +354,7 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
       } else if (debugInfo.type === "object" && expandableValue === undefined) {
         const kind = builtinKind(value);
         debugInfo.value = previewValue(value);
+        assign(debugInfo, fixedSize(value));
         if (kind === "Date") debugInfo.type = "date";
         if (!kind || kind === "Error" || SIZE_KEYS[kind]) {
           debugInfo.canExpand = true;

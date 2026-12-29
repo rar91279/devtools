@@ -2591,6 +2591,70 @@ describe('PropertyList deep editing', () => {
     await stop(true);
   });
 
+  describe('frozen and sealed lists and objects', () => {
+    const labels = async (root: Element, i: number) => {
+      if (!menuButton(root, i)) return [];
+      await openMenu(root, i);
+      const names = menuItems(root).map((item) => item.textContent!.trim());
+      menuButton(root, i)!.click();
+      await tasksSettled();
+      return names;
+    };
+    const item = () => prop({ name: '0', type: 'string', value: 'a', canEdit: true, debugId: 3 });
+    const list = (fixedSize: Property['fixedSize'], children = [item()]) =>
+      prop({ name: 'tags', type: 'array', value: 'Array(1)', canExpand: true, canEdit: false, debugId: 1, isExpanded: true, fixedSize, expandedValue: { properties: children } });
+
+    it('offers nothing that a frozen array refuses, by menu, key or click', async () => {
+      const { appHost, startPromise, stop } = render(stubDebugHost(), [list('frozen')]);
+      await startPromise;
+      expect([await labels(appHost, 0), await labels(appHost, 1)]).toEqual([[], []]);
+      const element = rowsOf(appHost)[1] as HTMLElement;
+      const cell = element.querySelector<HTMLElement>('.property-value')!;
+      expect(cell.classList.contains('editable')).toBe(false);
+      for (const name of ['F2', 'Enter']) await key(element, name);
+      cell.click();
+      await tasksSettled();
+      expect(!!appHost.querySelector('.property-editor')).toBe(false);
+      expect(!!element.querySelector('button[aria-label="Copy 0"]')).toBe(true);
+      await stop(true);
+    });
+
+    it('offers nothing on an item in a group of a long frozen array', async () => {
+      const group = prop({ name: '[0 … 99]', type: 'group', value: '', groupOf: 'array', canExpand: true, canEdit: false, debugId: 2, isExpanded: true, fixedSize: 'frozen', expandedValue: { properties: [item()] } });
+      const { appHost, startPromise, stop } = render(stubDebugHost(), [list('frozen', [group])]);
+      await startPromise;
+      expect([rowsOf(appHost).length, await labels(appHost, 2)]).toEqual([3, []]);
+      await stop(true);
+    });
+
+    it('keeps Edit value on an item of a sealed array, without Delete and Add item', async () => {
+      const { appHost, startPromise, stop } = render(stubDebugHost(), [list(true)]);
+      await startPromise;
+      expect([await labels(appHost, 0), await labels(appHost, 1)]).toEqual([[], ['Edit value']]);
+      await stop(true);
+    });
+
+    it('offers no Add property on a frozen or sealed object', async () => {
+      for (const fixedSize of ['frozen', true] as const) {
+        const { appHost, startPromise, stop } = render(stubDebugHost(), [prop({ name: 'limits', type: 'object', value: '{…}', canExpand: true, canEdit: false, debugId: 1, fixedSize })]);
+        await startPromise;
+        expect(await labels(appHost, 0)).toEqual([]);
+        await stop(true);
+      }
+    });
+
+    it('takes the offers away when a later read says the array is frozen', async () => {
+      const shown = [list(undefined)];
+      const { appHost, startPromise, stop } = render(stubDebugHost(), shown);
+      await startPromise;
+      expect([await labels(appHost, 0), await labels(appHost, 1)]).toEqual([['Add item'], ['Edit value', 'Delete']]);
+      keepProperties(shown, [list('frozen')]);
+      await tasksSettled();
+      expect([await labels(appHost, 0), await labels(appHost, 1)]).toEqual([[], []]);
+      await stop(true);
+    });
+  });
+
   it('keeps nested rows read-only and offers no Add or Delete when the list writes through setValue', async () => {
     const { appHost, startPromise, stop } = render(stubDebugHost(), [users()], 'set-value.bind="setValue"');
     await startPromise;

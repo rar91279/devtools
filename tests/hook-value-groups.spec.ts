@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, jest, spyOn } from 'bun:test';
+import { ProxyObservable } from '@aurelia/runtime';
 import { install } from '@/hook/install';
 import { createDebugValues } from '@/hook/debug-values';
 import { groupName, valueGroups } from '@/shared/value-groups';
@@ -131,6 +132,30 @@ describe('hook built-in value rows', () => {
     expect(item).toMatchObject({ name: '0', type: 'number', canEdit: true });
     expect(hooks.setPropertyPath(id, ['bytes', '0'], 7)).toEqual({ ok: true });
     expect(bytes[0]).toBe(7);
+  });
+
+  it('marks frozen and sealed lists and objects, but no Map, Set, open value or one that only cannot grow', () => {
+    const { row } = read({
+      frozen: Object.freeze(['a']), limits: Object.freeze({ max: 9 }), none: Object.freeze([]),
+      sealed: Object.seal(['a']), holder: Object.seal({ a: 1 }), bytes: new Uint8Array(1),
+      open: ['a'], user: {}, closed: Object.preventExtensions({ a: 1 }), lookup: Object.freeze(new Map([['a', 1]])), items: Object.freeze(new Set(['a'])), text: 'a', gone: null,
+    });
+    const marks = (names: string[]) => names.map((name) => row(name).fixedSize);
+    expect(marks(['frozen', 'limits', 'none'])).toEqual(['frozen', 'frozen', 'frozen']);
+    expect(marks(['sealed', 'holder', 'bytes'])).toEqual([true, true, true]);
+    expect(marks(['open', 'user', 'closed', 'lookup', 'items', 'text', 'gone']).filter(Boolean)).toEqual([]);
+  });
+
+  it('marks the groups of a long frozen or sealed list, but not those of a long Map or an open list', () => {
+    const many = numbers(250);
+    const { row } = read({ frozen: Object.freeze([...many]), sealed: Object.seal([...many]), open: many, lookup: Object.freeze(new Map(many.map((i) => [i, i]))) });
+    const marks = (name: string) => expand(row(name)).filter((p: any) => p.type === 'group').map((p: any) => p.fixedSize || false);
+    expect(['frozen', 'sealed', 'open', 'lookup'].map(marks)).toEqual([['frozen', 'frozen', 'frozen'], [true, true, true], [false, false, false], [false, false, false]]);
+  });
+
+  it('sees through the proxy that Aurelia 2 puts around a frozen list', () => {
+    const { row } = read({ frozen: ProxyObservable.wrap(Object.freeze(['a']) as any), open: ProxyObservable.wrap(['a']) });
+    expect([row('frozen').fixedSize, row('open').fixedSize || false]).toEqual(['frozen', false]);
   });
 
   it('keeps BigInt64Array items read-only', () => {

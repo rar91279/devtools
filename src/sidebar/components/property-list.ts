@@ -258,7 +258,7 @@ export class PropertyList implements ICustomElementViewModel {
     const isEntry = typeof row.path.at(-1) === 'object';
     if (isEntry && parentKind === 'map') this.mapEntries.add(row.property);
     const addKind = !byPath || row.property.fixedSize || this.mapEntries.has(row.property) ? null : ADD_KINDS[row.property.type] ?? null;
-    const editable = this.canEdit(row.property) && (byPath || !!this.setPath || (!!this.setValue && row.depth === 0));
+    const editable = this.canEdit(row.property) && row.parent?.fixedSize !== 'frozen' && (byPath || !!this.setPath || (!!this.setValue && row.depth === 0));
     const inCollection = parentKind === 'map' || parentKind === 'set';
     const canDelete = byPath && row.depth > 0 && row.property.watchReason !== 'frozen' && !row.parent?.fixedSize && (inCollection ? isEntry : !(row.parent && this.mapEntries.has(row.parent)));
     const canWatch = showWatch && row.property.watchable === true && !this.detached;

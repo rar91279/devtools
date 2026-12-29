@@ -17,8 +17,8 @@ export interface Property {
   expandedValue?: ExpandedValue;
   /** Set on a `group` row: the kind of collection whose range of entries it holds */
   groupOf?: 'array' | 'map' | 'set';
-  /** Set on a typed array row and its group rows: items can be edited but not added or deleted */
-  fixedSize?: boolean;
+  /** true for a typed or sealed array, its group rows and a sealed object: values can be edited but not added or deleted; frozen: not edited either */
+  fixedSize?: boolean | 'frozen';
   watchable?: boolean;
   /** A Computed row: the value is the text the page made of it, so it is shown as it is and not copied */
   preview?: boolean;
