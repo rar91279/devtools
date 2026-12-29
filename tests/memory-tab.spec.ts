@@ -4,7 +4,7 @@ import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { IPlatform, PLATFORM, Registration } from 'aurelia';
-import { MemoryTab, summaryText, EMPTY_TEXT, GC_TITLE, MEASURING, NOT_ISOLATED, MEASURE_POLL_MS, CAPPED_NOTE, RECORDING_RELOADED, CREATIONS_POLL_MS, creationTotalsText } from '@/panel/tabs/memory-tab';
+import { LEAK_PROFILING_TITLE, MemoryTab, summaryText, EMPTY_TEXT, GC_TITLE, MEASURING, NOT_ISOLATED, MEASURE_POLL_MS, CAPPED_NOTE, RECORDING_RELOADED, CREATIONS_POLL_MS, creationTotalsText } from '@/panel/tabs/memory-tab';
 import { CreationFlame } from '@/panel/tabs/creation-flame';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
@@ -465,6 +465,22 @@ describe('MemoryTab creations', () => {
     t.tab.closeLeakCheck();
     await settle();
     expect(controlNames(t.el, '.memory-toolbar')).toEqual(['Check for leaks', 'Record creations', 'Clear', 'Take snapshot', 'More actions']);
+  });
+
+  it('disables Check for leaks while the Profiler records, and only then', async () => {
+    const t = await render(makeHost([]));
+    const leakButton = t.el.querySelector<HTMLButtonElement>('.memory-leak-btn')!;
+    const shell = (recording: boolean) => ({ searchComponents: mock(), tabs: [{ id: 'timeline', recording: true }, { id: 'profiler', recording }] });
+    t.tab.activate(shell(true));
+    await settle();
+    expect([leakButton.getAttribute('aria-disabled'), leakButton.title]).toEqual(['true', LEAK_PROFILING_TITLE]);
+    leakButton.click();
+    expect(t.tab.leakOpen).toBe(false);
+    t.tab.activate(shell(false));
+    await settle();
+    expect([leakButton.getAttribute('aria-disabled'), leakButton.title]).toEqual([null, '']);
+    leakButton.click();
+    expect(t.tab.leakOpen).toBe(true);
   });
 
   it('disables Check for leaks while a recording runs, says why, and keeps it in the tab order', async () => {

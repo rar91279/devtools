@@ -1,7 +1,7 @@
 <template>
   <div class="memory-tab">
     <div if.bind="!leakOpen" class="pane-toolbar toolbar-wrap memory-toolbar">
-      <button type="button" class="text-btn memory-leak-btn" data-icon="leak" aria-disabled.bind="recordingCreations ? 'true' : null" title.attr="leakTitle" click.trigger="openLeakCheck()">Check for leaks</button>
+      <button type="button" class="text-btn memory-leak-btn" data-icon="leak" aria-disabled.bind="leakTitle ? 'true' : null" title.attr="leakTitle" click.trigger="openLeakCheck()">Check for leaks</button>
       <button type="button"
               class="text-btn record-btn memory-record-btn ${recordingCreations ? 'recording' : ''}"
               data-icon.bind="recordingCreations ? 'stop' : 'record'"

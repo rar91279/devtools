@@ -146,6 +146,29 @@ test.describe('Leak check in real DevTools', () => {
   });
 
   for (const [name, url] of [['Aurelia 2', 'http://localhost:4192/'], ['Aurelia 1', 'http://localhost:4175/']]) {
+    test(`waits for the Profiler, and reports no leak while the Timeline records on ${name}`, async () => {
+      const { app, panel } = await openMemory(url);
+      const button = `[...document.querySelectorAll('#panel-memory button')].find((b) => b.textContent.trim() === 'Check for leaks')`;
+      const record = async (tab: string) => {
+        await showTab(panel, tab);
+        await expect.poll(() => panel.eval<boolean>(`(() => { const b = document.querySelector('#panel-${tab.toLowerCase()} .record-btn'); b?.click(); return !!b; })()`)).toBe(true);
+        await showTab(panel, 'Memory');
+      };
+      await record('Profiler');
+      await expect.poll(() => panel.eval<string>(`${button}.title`)).toContain('Stop recording in the Profiler first');
+      await record('Profiler');
+      await expect.poll(() => panel.eval<string>(`${button}.title`)).toBe('');
+      await record('Timeline');
+      await runCheck(panel, async () => {
+        await app.click('.nav-about');
+        await expect(app.locator('.about-page')).toBeVisible();
+        await app.click('.nav-home');
+        await expect(app.locator('.home-page')).toBeVisible();
+      });
+      expect(await text(panel, '.leak-result-heading')).toBe(NO_LEAKS);
+      panel.close();
+    });
+
     test(`reports no leak for a route round trip on ${name}`, async () => {
       const { app, panel } = await openMemory(url);
       await expect(app.locator('.nav-about')).toBeVisible();

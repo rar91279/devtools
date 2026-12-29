@@ -91,6 +91,7 @@ export function summaryParts(snapshots: Snapshot[]): SummaryPart[] {
 export const summaryText = (snapshots: Snapshot[]): string => summaryParts(snapshots).map((part) => part.text).join('');
 
 export const LEAK_DISABLED_TITLE = 'Stop recording creations first';
+export const LEAK_PROFILING_TITLE = 'Stop recording in the Profiler first: it keeps removed components in memory';
 
 export function changeText(before: number | null | undefined, after: number | null | undefined, format = formatNumber): string {
   if (before == null || after == null) return '–';
@@ -128,6 +129,7 @@ function pageMemoryText(memory: PageMemory): string {
 export interface MemoryShell {
   searchComponents(text: string): void;
   setRecording?(tabId: string, recording: boolean): void;
+  readonly tabs?: ReadonlyArray<{ id: string; recording?: boolean }>;
 }
 
 export class MemoryTab {
@@ -173,7 +175,8 @@ export class MemoryTab {
   }
 
   get leakTitle(): string | null {
-    return this.recordingCreations ? LEAK_DISABLED_TITLE : null;
+    if (this.recordingCreations) return LEAK_DISABLED_TITLE;
+    return this.shell?.tabs?.some((tab) => tab.id === 'profiler' && tab.recording) ? LEAK_PROFILING_TITLE : null;
   }
 
   get recordTitle(): string {
@@ -295,7 +298,7 @@ export class MemoryTab {
   }
 
   openLeakCheck(): void {
-    if (this.recordingCreations) return;
+    if (this.leakTitle) return;
     this.leakOpen = true;
   }
 
