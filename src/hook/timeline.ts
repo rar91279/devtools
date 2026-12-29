@@ -1,7 +1,7 @@
 import type { ErrorEntry, HookCallError, PageLoad, PerformanceTrackConfig, TimelineConfig, TimelineLayer, TimelineRow, TimelineSnapshot, SourceSite, UpdateCause } from '../shared/types';
 import { TIMELINE_LAYERS } from '../shared/types';
 import type { AppRecord } from './apps';
-import { componentLabel, createPerformanceTrack, eventLabel, messageLabel, routerLabel, type PerformanceTrack } from './performance-track';
+import { componentLabel, createPerformanceTrack, eventLabel, LABEL_MAX, messageLabel, routerLabel, type PerformanceTrack } from './performance-track';
 import { bindingHosts, controllerIn, elementOf, viewsOf, type WalkedController } from './tree';
 import { methodOwner, wrapOnce } from './patch';
 import { pageLoadNavigation, redirectOf, routedComponents } from './router';
@@ -279,14 +279,18 @@ export function createTimeline(deps: TimelineDeps): Timeline {
   const causeLabel = (layer: TimelineLayer, title: string, target?: unknown) =>
     (layer === 'event-bus' ? `publish ${title}` : target ? `${title} ${target}` : title).slice(0, CAUSE_LABEL_MAX);
 
-  const causeEvent = (title: string, handler: unknown) => (handler ? eventLabel(title, handler as string) : undefined);
+  /** A call of the component's own dispatch stays as written while it fits: the panel shortens it and opens the method */
+  const causeEvent = (title: string, handler?: string) => {
+    const text = `${title} → ${handler}`;
+    return handler && (handler[0] === '{' || text.length > LABEL_MAX ? eventLabel(title, handler) : text);
+  };
 
   const followCause = (row: TimelineRow) => {
     let cause = causes.now();
     if (CAUSE_LAYERS.has(row.layer) && !row.detail?.change) {
       const label = causeLabel(row.layer, row.title, row.layer === 'events' && row.detail?.target);
       cause = causes.start(label, row.id);
-      if (rec.why) updateCauses.start(label, row.id, causeEvent(row.title, row.detail?.handler), row);
+      if (rec.why) updateCauses.start(label, row.id, causeEvent(row.title, row.detail?.handler as string | undefined), row);
     }
     if (cause) row.cause = cause;
   };

@@ -24,6 +24,12 @@ export function shortHandler(handler: string): string {
   return type ? `dispatch ${type}` : handler;
 }
 
+/** The name of an event with a dispatch in short, also when an older hook wrote it */
+export function shortEvent(text: string): string {
+  const [type, ...handler] = text.split(ARROW);
+  return handler.length ? type + ARROW + shortHandler(handler.join(ARROW)) : text;
+}
+
 /** The cause of a Timeline row has only a label; the row it points to knows the handler and its component */
 export function rowCause(cause: UpdateCause, row: Pick<TimelineRow, 'title' | 'detail' | 'componentId' | 'componentName'> | undefined): UpdateCause {
   const handler = row?.detail?.handler;

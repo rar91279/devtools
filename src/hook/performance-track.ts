@@ -1,3 +1,4 @@
+import { shortHandler } from '../shared/cause-text';
 import { rootedPath } from '../shared/route-path';
 import { entriesOf, isFunction, isString } from './natives';
 
@@ -15,9 +16,9 @@ export interface PerformanceTrack {
   span(track: TrackName, name: string, start: number, end: number, extra: SpanExtra): void;
 }
 
-const LABEL_MAX = 60;
+export const LABEL_MAX = 60;
 
-export const eventLabel = (type: string, handler: string): string => `${type} → ${handler}`.slice(0, LABEL_MAX);
+export const eventLabel = (type: string, handler: string): string => `${type} → ${shortHandler(handler)}`.slice(0, LABEL_MAX);
 export const componentLabel = (name: string, hook: string): string => `${name} ${hook}`;
 export const routerLabel = (path: string, failed: boolean): string => `${rootedPath(path)}${failed ? ' ✕' : ''}`;
 export const storeLabel = (action: any): string => String(action?.type ?? (isFunction(action) ? action.name : action));

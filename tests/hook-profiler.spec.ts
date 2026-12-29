@@ -167,6 +167,15 @@ describe('profiler activities', () => {
     expect(moves.events![99].text).toBe('mousemove → track(99)');
   });
 
+  it('names an activity after the action a template dispatches', () => {
+    const s = setup();
+    s.profiler.start();
+    s.profiler.event('click', "dispatch({ type: 'increment' })");
+    s.profiler.update(s.binding, s.profiler.begin());
+    const [activity] = s.stop().activities;
+    expect([activity.trigger, activity.events![0].text]).toEqual([{ kind: 'event', text: 'click → dispatch increment' }, 'click → dispatch increment']);
+  });
+
   it('lists a handler that ran in an activity something else opened', () => {
     const s = setup();
     s.profiler.start();

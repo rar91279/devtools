@@ -86,6 +86,13 @@ describe('performance track labels', () => {
     expect(long.startsWith('click → aaa')).toBe(true);
   });
 
+  it('names a dispatched action as the Timeline does, before the cut', () => {
+    for (const handler of ["{'type':'increment'}", "dispatch({ type: 'increment' })", "{'product':item.product,'amount':1,'note':'a longer text','type':'increment'}"])
+      expect(eventLabel('click', handler)).toBe('click → dispatch increment');
+    expect(eventLabel('click', "{'type':kind}")).toBe("click → {'type':kind}");
+    expect(eventLabel('click', `{'type':'${'a'.repeat(100)}'}`)).toHaveLength(60);
+  });
+
   it('leads components with the name', () => {
     expect(componentLabel('counter', 'activate')).toBe('counter activate');
     expect(componentLabel('counter', 'deactivate')).toBe('counter deactivate');

@@ -2561,6 +2561,14 @@ describe('profiler-tab compare', () => {
     await f.stop(true);
   });
 
+  it('pairs a dispatch with the longer name an rc.4 file gave it', async () => {
+    const f = await shown(snapshot([activity(0, 0, 5, 'click → other()', []), activity(1, 10, 100, 'click → dispatch addLine', [])]));
+    await f.tab.compareFile(file(snapshot([activity(0, 0, 5, "click → {'type':'addLine','name':'Pencil'}", []), activity(1, 10, 20, 'click → third()', [])])));
+    await settle();
+    expect(selectedText(f.appHost)).toBe("click → {'type':'addLine','name':'Pencil'}");
+    await f.stop(true);
+  });
+
   it('offers No matching activity when nothing matches', async () => {
     const f = await shown(AFTER);
     await f.tab.compareFile(file(snapshot([activity(0, 0, 5, 'click → other()', [])])));

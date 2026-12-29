@@ -1123,6 +1123,20 @@ describe('timeline recorder: causes of updates without a recording', () => {
     expect((held(s)[0] as { event: string }).event.length).toBe(60);
   });
 
+  it('names a dispatched action before the cut, and keeps a short call that the panel can open', () => {
+    const s = setup();
+    s.timeline.causes(true);
+    const eventOf = (handler: string) => {
+      s.run();
+      s.deps.unparse = () => handler;
+      return (held(s)[0] as { event: string }).event;
+    };
+    expect(eventOf("dispatch({ product: item.product, amount: 1, type: 'addLine' })")).toBe('click → dispatch addLine');
+    expect(eventOf("{'product':item.product,'amount':item.amount,'type':'addLine'}")).toBe('click → dispatch addLine');
+    expect(eventOf("{'type':'addLine'}")).toBe('click → dispatch addLine');
+    expect(eventOf("dispatch({'type':'addLine'})")).toBe("click → dispatch({'type':'addLine'})");
+  });
+
   it('survives a handler that throws', () => {
     const s = setup();
     s.timeline.causes(true);
@@ -1318,6 +1332,14 @@ describe('performance track: events', () => {
         properties: [['target', 'button.store-add-btn'], ['handler', 'dispatch($event)'], ['component', 'store-panel']],
       }),
     ]);
+  });
+
+  it('labels a dispatched action by its type and keeps the full expression in the properties', () => {
+    const s = setup();
+    s.deps.unparse = () => "dispatch({ type: 'increment' })";
+    s.timeline.configurePerformanceTrack({ enabled: true });
+    s.binding.handleEvent(click(s.button));
+    expect(s.measures()).toEqual([expect.objectContaining({ name: 'click → dispatch increment', properties: expect.arrayContaining([['handler', "dispatch({ type: 'increment' })"]]) })]);
   });
 
   it('spans the handler call', () => {
@@ -2202,6 +2224,10 @@ describe('timeline recorder: Aurelia 1 event rows', () => {
     s.trigger.handler = () => (inside = s.timeline.updateCause());
     s.trigger.handleEvent(click(s.plus));
     expect(inside).toEqual({ label: 'click button.plus', event: 'click → increment()', componentId: 'aui-5', componentName: 'counter' });
+    s.run();
+    s.trigger.sourceExpression = { toString: () => "dispatch({product:item.product,amount:item.amount,type:'addLine'})" };
+    s.trigger.handleEvent(click(s.plus));
+    expect(inside).toMatchObject({ event: 'click → dispatch addLine' });
     expect(s.rows()).toEqual([]);
   });
 

@@ -8,6 +8,7 @@ import { IEditorOpener } from '../../sidebar/editor-opener';
 import { formatMs, formatNumber, formatWholeMs, percent, plural } from '../../shared/notation';
 import { Activity, BindingStat, ComponentNode, InteractionScript, ProfileSnapshotV3, SavedProfile, SlowInteraction, WaterfallSpan, isHookCallError } from '../../shared/types';
 import { profileFileName, readProfileFile, saveProfileFile, savedAtText, savedProfile } from '../profile-file';
+import { shortEvent } from '../../shared/cause-text';
 import { ProfileComparisonRow, compareActivities, matchActivity } from '../../shared/profile-compare';
 import { PREF_PROFILER_GROUP, parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import { TableColumns } from '../table-columns';
@@ -831,8 +832,14 @@ export class ProfilerTab {
     if (this.showingAll) this.selectActivity(longestActivity(this.profile));
     const after = this.currentActivity;
     this.comparison = { line: `Comparing with ${file.name} (saved ${savedAtText(parsed.savedAt)} from ${parsed.page.url}).`, profile: parsed.profile };
-    this.comparedIndex = after ? (matchActivity(after, parsed.profile.activities) ?? -1) : -1;
+    this.comparedIndex = after ? this.matching(after, parsed.profile) : -1;
     this.announcer.announce(`Comparing with ${file.name}`);
+  }
+
+  /** The activity of the same name; a file of an older version names a dispatch by its whole expression */
+  private matching(activity: Activity, before: ProfileSnapshotV3): number {
+    const named = (a: Activity): Activity => ({ ...a, trigger: { ...a.trigger, text: shortEvent(a.trigger.text) } });
+    return matchActivity(named(activity), before.activities.map(named)) ?? -1;
   }
 
   closeComparison(): void {
@@ -916,7 +923,7 @@ export class ProfilerTab {
     this.selectedRankedKey = null;
     this.selectedInteraction = 0;
     const activity = this.currentActivity;
-    if (this.comparison && activity) this.comparedIndex = matchActivity(activity, this.comparison.profile.activities) ?? -1;
+    if (this.comparison && activity) this.comparedIndex = this.matching(activity, this.comparison.profile);
   }
 
   /** The long frame unless a row worked as long; else the row with the longest bar, the outer one of equal ones */
