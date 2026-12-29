@@ -2807,7 +2807,7 @@ The flaky `messaging-panel.spec.ts:68`: no fault of the panel. The log of the ru
 | An app served below a path like `/aurelia-app/src/` counts as framework code in stacks | open | the path looks like the one of an Aurelia package outside `node_modules`; telling them apart needs a list of package names in `hook.js`. The webpack form `webpack://aurelia-app/src/` is app code |
 | An item of a frozen array still offers "Edit value" and "Delete", and a frozen object "Add property"; the page refuses all three with a message | planned, 101/16 | only the fields of objects carry the reason; more needs bytes in `hook.js`, found while building 100/15 |
 | The first update of a binding that switches one class, style or attribute (`active.class`, `x.attr`) shows no old value | open | the target property of such a binding can be the name of another property of the element, such as `hidden`; found while building 100/17 |
-| A rejection of an async event handler names its component | planned, 101/10 | it does not pass the wrapper; 100/17 covers what is thrown at once |
+| A rejection of an async event handler names its component | built, 101/10 | it does not pass the wrapper; 100/17 covers what is thrown at once |
 | One failing click makes two red rows in the Timeline; "Properties 1 watched (1)" has two numbers; the details of Ranked repeat numbers of the row; columns with only dashes in Ranked | open | ideas of the experts of the fourth review, checked by nobody |
 | Section 6 of the fourth review and every "Not taken" of section 5 | ruled out | rejected there; the decisions of the user in the roadmap win |
 
@@ -2896,7 +2896,7 @@ Checked against HEAD:
 | Guard on Aurelia 1 | true. The router gives no name. Its plan tells which pages came, but the hook has to note that `authorize` passed, else a step and a `canActivate` cannot be told apart | 101/7 `v1-guard-named`, also in the Router tab, built: `hook.js` 258,831 (+846, 1,169 left) |
 | Old value | true, both | 101/8 `no-made-up-old-value`, built: `hook.js` 258,919 (+88, 1,081 left) |
 | Name of a dispatch | true; in Updates only when the type stands behind the 60th character | 101/9 `one-name-for-dispatch`, built: `hook.js` 259,187 (+268, 813 left) |
-| Rejected handler | true: `handleEvent` returns nothing on both versions. Aurelia 1 gives the promise in `callSource`, Aurelia 2 through the expression | 101/10 `rejected-handler-component` |
+| Rejected handler | true: `handleEvent` returns nothing on both versions. Aurelia 1 gives the promise in `callSource`, Aurelia 2 through the expression | 101/10 `rejected-handler-component`, built: `hook.js` 259,696 (+509, 304 left; 101/12, 101/13 and 101/16 plan 289) |
 | Links | partly fixed: the plain id is right since 813d8c93. Open: the highlight of an old row, and a reload of the iframe alone | 101/11 `links-keep-page-and-frame` |
 | False leaks | the dialog part is true by reading; the part after a recording was seen on Linux only, its reason is not known | 101/12 `no-false-leak` |
 | Value of `@observable` | true | 101/13 `validation-observable-value` |
@@ -2908,7 +2908,7 @@ Checked against HEAD:
 
 | Finding | Decision | Reason |
 |---|---|---|
-| A rejected handler behind `& debounce` or `& throttle`, or an arrow function on Aurelia 2 | open | the result cannot be read without a risk for the binding; found while planning 101/10 |
+| A rejected handler behind `& debounce` names no component, on Aurelia 2 also behind `& throttle` or as a function, `() => save()` or `click.trigger="save"` | open | on Aurelia 2 the result cannot be read without a risk for the binding; behind `& debounce` the handler runs after the event. Found while planning 101/10 |
 | In the Profiler a slow click whose handler calls the component's own method `dispatch({ type: 'x' })` no longer has *Sources* and *Editor* for that method | open | found in 101/9: the name is now "dispatch x", and a recorded handler has no other text. Timeline, Updates, Store and Messaging still open it |
 | The texts in `detail` of an agent's Timeline row have no limit: the text of an Aurelia warning, the message of an error, a text of a plugin | open | found in 101/2, which limits the payloads; warning rows have no payload, so `aurelia_read` `warnings` is as long as its texts. `hook-plugins.js` has 6 bytes left |
 | On Aurelia 1 a `canDeactivate` that stopped a navigation is not named | open | needs more bytes in `hook.js`; 101/7 names `authorize` steps and `canActivate` |

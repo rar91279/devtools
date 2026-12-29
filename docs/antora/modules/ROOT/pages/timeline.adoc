@@ -213,7 +213,8 @@ From the moment DevTools is opened, the extension records the errors the app run
 
 The app still gets the same error; the extension only looks at it.
 An error thrown in an event handler such as `click.trigger="save()"` names the component whose template holds the handler, on Aurelia 1 and 2.
-The rejection of an `async` handler comes later and names none.
+An `async` handler that fails later names it too, because the template's call returned the promise.
+No component is named when the handler starts a promise and does not return it, behind `& debounce`, and on Aurelia 2 also behind `& throttle` or when the template has a function instead of a call, such as `click.trigger="() => save()"`.
 
 The last 200 errors are kept.
 While the Timeline records *Errors*, each one is also a red Error row.

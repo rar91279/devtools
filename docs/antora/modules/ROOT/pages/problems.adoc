@@ -17,7 +17,7 @@ A narrow panel leaves out the time first, then the component, then the source li
 
 Errors:
 
-* *Uncaught error* and *Unhandled promise rejection*: anything the page did not catch. An error thrown in an event handler of a template names the component; the rejection of an `async` handler does not
+* *Uncaught error* and *Unhandled promise rejection*: anything the page did not catch. An error thrown in an event handler of a template names the component, also when an `async` handler fails later
 * *Error in a lifecycle hook*: a component's hook threw, such as `binding` or `attached`
 * *Failed navigation*: the router could not go to a route
 

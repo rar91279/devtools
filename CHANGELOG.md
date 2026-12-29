@@ -26,6 +26,8 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 - **Profiler**, the *Events* track of Chrome's Performance panel and *Updates* name an action that a template dispatches as the Timeline does, `click → dispatch increment`, also when its type stands far behind in the expression. A comparison still finds the activity in a file that an older version saved. Aurelia 1 and 2.
 
+- **Errors**: an `async` event handler that fails later also names the component whose template holds it, in Problems, in the Timeline and for agents. The page still reports the rejection itself. Aurelia 1 and 2.
+
 - **Open in editor**: when a file does not open, the status bar of the Aurelia panel says why, "Could not open counter.ts in your editor: …", until the next click or key. Before, most tabs showed nothing. Aurelia 1 and 2.
 
 - **Reactivity**: below its rows the section names the fields that Aurelia does not observe, "Not observed: note, stressOn", and a click on a name says why and what to do. Before, only a component without rows listed them. A field that only the view writes (`from-view`) is no longer underlined once Reactivity has loaded. Aurelia 1 and 2.
@@ -56,7 +58,7 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 - **Components**: right after a selection in the tree the rows of the inspector are no longer built a second time, so the arrow keys keep their place and a value opened at once stays open. Aurelia 1 and 2.
 
-- **Errors** thrown in an event handler name the component whose template holds the handler, in Problems and the Timeline, and count at its row in Components. The rejection of an `async` handler still names none. Aurelia 1 and 2.
+- **Errors** thrown in an event handler name the component whose template holds the handler, in Problems and the Timeline, and count at its row in Components. Aurelia 1 and 2.
 
 - **Updates**: the first update after Track updates was turned on also shows the old value, `value in text: 3 → 4`, without running a getter of your app for it. On Aurelia 1 an update of a child names it, `value in counter-badge.count: 0 → 1`. Aurelia 1 and 2.
 
