@@ -939,6 +939,21 @@ describe('ServicesTab rendering', () => {
     await stop(true);
   });
 
+  it('leaves room for the service list below the container tree in a low, narrow panel', async () => {
+    const { root, stop } = await render();
+    const outer = CustomElement.for(root.querySelector('.services-tab > split-pane')!).viewModel as any;
+    const inner = CustomElement.for(root.querySelector('.services-start > split-pane')!).viewModel as any;
+    const searchRow = 26;
+    const listFor = (height: number) => {
+      outer.resize(299, height);
+      inner.resize(299, outer.startSize - searchRow);
+      return inner.height - inner.startSize;
+    };
+    expect(listFor(246)).toBeGreaterThanOrEqual(60);
+    expect(listFor(346)).toBeGreaterThanOrEqual(130);
+    await stop(true);
+  });
+
   it('shows "Not created yet" without any instantiate or resolve button', async () => {
     const { root, stop } = await render();
     (root.querySelector('[role="option"][aria-label^="AuthService"]') as HTMLElement).click();

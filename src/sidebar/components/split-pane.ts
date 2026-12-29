@@ -29,6 +29,8 @@ export class SplitPane {
   @bindable stackedStart?: number | string;
   /** The largest share of the height the stacked start size takes */
   @bindable stackedMaxRatio = 1;
+  /** The least height the start pane opens with when stacked; the user can still make it lower */
+  @bindable stackedLeast: number | string = 0;
 
   readonly startId = `split-start-${++nextId}`;
   width = 0;
@@ -83,7 +85,8 @@ export class SplitPane {
     if (!this.width) return Number(this.stackedStart) || this.minStart;
     const ratio = this.ratios[this.orientation];
     if (ratio === undefined && this.stackedStart) return this.clamp(Math.min(Number(this.stackedStart), Math.round(this.stackedMaxRatio * this.size)));
-    return this.clamp(Math.round((ratio ?? DEFAULT_STACKED_RATIO) * this.size));
+    if (ratio === undefined) return this.clamp(Math.max(Number(this.stackedLeast), Math.round(DEFAULT_STACKED_RATIO * this.size)));
+    return this.clamp(Math.round(ratio * this.size));
   }
 
   get valueNow(): number {

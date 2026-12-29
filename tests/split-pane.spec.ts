@@ -190,6 +190,23 @@ describe('split-pane view model', () => {
     expect(pane.startSize).toBe(220);
   });
 
+  it('Room for nested panes: starts at the asked height when 40 % is less, and keeps what the user stored', () => {
+    const pane = lowPane('240');
+    pane.stackedLeast = '240';
+    expect(pane.startSize).toBe(150);
+    pane.resize(299, 346);
+    expect(pane.startSize).toBe(240);
+    pane.resize(299, 800);
+    expect(pane.startSize).toBe(320);
+    pane.resize(299, 346);
+    pane.onKeydown(key('Home'));
+    expect(pane.startSize).toBe(96);
+    pane.onKeydown(key('Enter'));
+    expect(pane.startSize).toBe(240);
+    pane.resize(1000, 346);
+    expect(pane.startSize).toBe(350);
+  });
+
   it('keeps a stored stacked size that does not fit and uses it again when it does', () => {
     localStorage.setItem('au-devtools.split.components.h', '0.8');
     const pane = lowPane('220');

@@ -1,6 +1,6 @@
 <template>
   <div class="services-tab" data-find="tab">
-    <split-pane storage-key="services" min-start="240" label="Resize service lists">
+    <split-pane storage-key="services" min-start="240" stacked-least="240" label="Resize service lists">
       <div au-slot="start" class="services-start">
         <search-row placeholder="Filter services"
                     tree.bind="treeView"
