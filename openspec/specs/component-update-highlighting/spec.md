@@ -358,7 +358,7 @@ Each recent update SHALL hold the value its binding wrote and the value the same
 - **THEN** the entry has no `previous` and the getter did not run
 
 ### Requirement: Value previews in the recent-updates read
-`getRecentUpdates(componentId)` entries SHALL add `value` and `previous` as one-line previews cut to 60 characters; an object no longer alive SHALL preview as "(gone)". Previews SHALL be made when read, not per write.
+`getRecentUpdates(componentId)` entries SHALL add `value` and `previous` as one-line previews cut to 60 characters; a `value` no longer alive SHALL preview as "(gone)", and a `previous` that is no longer alive or the same as the value, also `NaN`, SHALL be left out. Previews SHALL be made when read, not per write.
 
 #### Scenario: Collected object [unit]
 - **WHEN** a binding wrote an object that has since been collected
@@ -367,6 +367,14 @@ Each recent update SHALL hold the value its binding wrote and the value the same
 #### Scenario: Aurelia 1 value [unit]
 - **WHEN** an Aurelia 1 interpolation binding for `${count}` writes 2
 - **THEN** the entry reads `{ target: 'text', expression: 'count', value: '2' }`
+
+#### Scenario: NaN twice [unit]
+- **WHEN** a binding writes `NaN` and its target or its last write held `NaN`
+- **THEN** the entry has `value: "NaN"` and no `previous`
+
+#### Scenario: Old object collected [unit]
+- **WHEN** the old value was an object that has since been collected
+- **THEN** the entry has no `previous`
 
 ### Requirement: Values in Recent updates
 The inspector's Recent updates SHALL read "<expression> in <target>: <previous> → <value>", without "<previous> → " when the old value is not known, or "<expression> in <target>" without a value, on all three surfaces. An old value SHALL never be guessed. For template text around values <expression> SHALL be only the names in it. The title SHALL hold the template text and the whole line. Values SHALL NOT be masked, like other values the inspector shows.

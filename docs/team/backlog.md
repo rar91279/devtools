@@ -2706,7 +2706,7 @@ Checked against HEAD:
 |---|---|---|
 | Names of unnamed subscribers in Messaging hold the line of the generated file | built in 99/2 | the hook sends the place beside the name, so the panel can write the line; no hook byte |
 | The first frame of Dispatched from and Published from is the first one that is not Aurelia by its URL; in a bundle Aurelia's frames fold above yours | closed by 100/6 | the frames above yours fold, also one alone; the place of a warning shows only once it is known. The order of the frames stays, so nothing jumps |
-| The performance track writes "(gone) → x" when the page dropped the old object; the panel leaves the old value out | planned, 101/8 | needs bytes in hook.js |
+| The performance track writes "(gone) → x" when the page dropped the old object; the panel leaves the old value out | built, 101/8 | needs bytes in hook.js |
 | A component whose only `& validate` binding stands in an `if` or `repeat` and whose view-model holds no controller has no Validation section | open | the template read lists the component's own bindings only; found while building 99/17 |
 | Agents get "Most time in" and "Slowest step" as lines | open | hook-agents.js has 5 bytes left; `aurelia_profiler` with `component` lists the steps of one startup |
 | Agents get "still waiting at Stop" on a slowest row that had not finished | open | hook-agents.js has 6 bytes left; the time of the activity is right there since 99/4 |
@@ -2822,7 +2822,7 @@ The flaky `messaging-panel.spec.ts:68`: no fault of the panel. The log of the ru
 | The default of the editor and the way to ask Vite stand twice: `src/devtools/link-handler.ts` and `src/sidebar/editor-opener.ts` with `editor-open.ts` | planned, 101/14 | the rules can drift apart |
 | An Editor click while the app starts can still use the old default, because `EditorOpener.readDefault` does not wait for a newer read | fixed 2026-12-29 | read in the code and shown by a unit test, never seen in a browser |
 | "Show in Timeline" in the Store still has the title "Show the event nearest to this action" | fixed 2026-12-29 | "Show this action in the Timeline, or the event nearest to it" |
-| A cleared number field (`valueAsNumber`) as the first update reads "NaN → NaN" | planned, 101/8 | seen in the first update after Track updates |
+| A cleared number field (`valueAsNumber`) as the first update reads "NaN → NaN" | built, 101/8 | seen in the first update after Track updates |
 | On Aurelia 1 an agent does not learn which guard stopped a navigation | built, 101/7 | `guard` in the event, when only one can have done it; agent job 6 is solved |
 
 ### Aurelia 1 layouts, dialogs and the event aggregator, 2026-12-29
@@ -2894,7 +2894,7 @@ Checked against HEAD:
 | Default content of a slot | true: `contentView` of the slot holds it | 101/5 `v1-slot-default-content`, built: `hook.js` 257,945 (+157, 2,055 left) |
 | Cached layout | true: the old page stays in the children of the layout, unbound; `v1Places` even takes the old one | 101/6 `v1-view-cache-layout`, built: `hook.js` 257,985 (+40, 2,015 left) |
 | Guard on Aurelia 1 | true. The router gives no name. Its plan tells which pages came, but the hook has to note that `authorize` passed, else a step and a `canActivate` cannot be told apart | 101/7 `v1-guard-named`, also in the Router tab, built: `hook.js` 258,831 (+846, 1,169 left) |
-| Old value | true, both | 101/8 `no-made-up-old-value` |
+| Old value | true, both | 101/8 `no-made-up-old-value`, built: `hook.js` 258,919 (+88, 1,081 left) |
 | Name of a dispatch | true; in Updates only when the type stands behind the 60th character | 101/9 `one-name-for-dispatch` |
 | Rejected handler | true: `handleEvent` returns nothing on both versions. Aurelia 1 gives the promise in `callSource`, Aurelia 2 through the expression | 101/10 `rejected-handler-component` |
 | Links | partly fixed: the plain id is right since 813d8c93. Open: the highlight of an old row, and a reload of the iframe alone | 101/11 `links-keep-page-and-frame` |

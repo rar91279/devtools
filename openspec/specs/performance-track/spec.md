@@ -271,3 +271,7 @@ While the Performance setting and Track updates are both on, the hook SHALL emit
 #### Scenario: Updates in Chrome [e2e]
 - **WHEN** on both fixtures both switches are on, a `PerformanceObserver` watches measures and the user clicks increment once
 - **THEN** a measure with `detail.devtools.track === 'Updates'` names the counter and carries the old and new count
+
+#### Scenario: Old object gone [unit]
+- **WHEN** the old value of a write is no longer alive
+- **THEN** the entry shows the new value alone, without "(gone)"
