@@ -80,6 +80,7 @@ An app root has no breadcrumb.
 A custom element directly in a `repeat` shows which item it is, muted behind its name, for example `user-card John Doe`.
 It is the key of the repeat (Aurelia 2, `key: id`), else the first text the component shows, at most 20 characters.
 Initials and other texts of one or two letters count only when there is no other text.
+When all items of a `repeat` have the same text, for example a label that comes first, no row shows it; a single item keeps its text.
 The tree search and kbd:[Ctrl+K] find a component by it, and `-john` leaves it out.
 The texts are read again whenever the tree changes, so a text that changes alone can stay old until then.
 With xref:settings.adoc#hide[Hide values] the row shows none when the repeat's key is a hidden key, or when the text holds the value of a hidden property, or a part of it, of the item, of the component, of a component inside it or of a component around the `repeat`.

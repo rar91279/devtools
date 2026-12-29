@@ -88,6 +88,7 @@ export function readItemTexts(v2Roots: any[], v1Roots: any[], getId: (controller
     // Aurelia 2 keeps the keys only in a private Map of key -> scope, or scopes when two items share a key
     const keys = new Map<unknown, unknown>();
     if (key) for (const field of valuesOf(repeat)) if (field instanceof Map) field.forEach((held, value) => [held].flat().forEach((scope) => keys.set(scope, value)));
+    const found: [id: string, line: string, view: unknown][] = [];
     for (const view of repeat.viewSlot?.children ?? repeat.views) {
       const known = keys.get(view.scope);
       for (const child of view.controllers ?? view.children ?? []) {
@@ -96,12 +97,14 @@ export function readItemTexts(v2Roots: any[], v1Roots: any[], getId: (controller
           const text = ((isObject(known ?? repeat) ? '' : `${known}`) || shownText(child)).trim();
           if (!text || hides?.(text, view, child)) continue;
           const line = text.replace(/\s+/g, ' ');
-          texts[getId(child)] = line.length > 20 ? `${line.slice(0, 19)}…` : line;
+          found.push([getId(child), line.length > 20 ? `${line.slice(0, 19)}…` : line, view]);
         } catch {
           // one odd component leaves the others their texts
         }
       }
     }
+    // a label that every item starts with tells nothing apart
+    if (found.some(([, line]) => line !== found[0][1]) || found.every(([, , view]) => view === found[0][2])) for (const [id, line] of found) texts[id] = line;
   }
   return texts;
 }

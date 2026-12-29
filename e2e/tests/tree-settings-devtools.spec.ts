@@ -101,6 +101,27 @@ test.describe('Components tree settings in real DevTools', () => {
       panel.close();
     });
 
+    test(`leaves out an item text that every user card has on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('user-card').first()).toBeVisible();
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      const cards = `[...document.querySelectorAll('#component-tree [role=treeitem]:not([hidden])')].filter((r) => r.querySelector('.node-name').textContent.trim() === 'user-card').map((r) => r.querySelector('.node-item')?.textContent ?? null)`;
+      await expect.poll(() => panel.eval<(string | null)[]>(cards), { timeout: 15000 }).toEqual(['John Doe', 'Jane Smith']);
+
+      const show = (names: string[]) => app.evaluate((list) => {
+        const root = (document.querySelector('app') as any)?.$au?.['au:resource:custom-element'] ?? (document.body as any).aurelia.root;
+        root.viewModel.users = list.map((name) => ({ name, email: 'a@example.com', role: 'user' }));
+      }, names);
+      await show(['Open', 'Open', 'Open']);
+      await expect.poll(() => panel.eval<(string | null)[]>(cards), { timeout: 10000 }).toEqual([null, null, null]);
+      await show(['Open', 'Open', 'Paid', 'Open']);
+      await expect.poll(() => panel.eval<(string | null)[]>(cards), { timeout: 10000 }).toEqual(['Open', 'Open', 'Paid', 'Open']);
+      await show(['Open']);
+      await expect.poll(() => panel.eval<(string | null)[]>(cards), { timeout: 10000 }).toEqual(['Open']);
+      panel.close();
+    });
+
     test(`Components only, Expand all and Collapse all work in place on Aurelia ${version}`, async () => {
       const app = context.pages()[0] ?? (await context.newPage());
       await app.goto(url);

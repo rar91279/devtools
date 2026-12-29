@@ -14,6 +14,7 @@ const element = (name: string, template: string, bindables: string[] = [], Type:
 const elements = () => [
   element('name-card', '<b>${name}</b>', ['name']),
   element('user-card', '<div>${name.slice(0, 1)}</div><p>\n  ${name}\n </p>', ['name']),
+  element('label-row', '<b>Type:</b><i>${name}</i>', ['name']),
   element('plain-row', '<i>Row ${index}</i>', ['index']),
   element('empty-row', '<input value.bind="name">', ['name']),
   element('bare-row', '<b>${name}</b>', ['name'], class {}, { containerless: true }),
@@ -64,7 +65,7 @@ describe('item text of a repeated component on Aurelia 2', () => {
   });
 
   it('gives two items with the same key that key, and an object as key the text', async () => {
-    expect(await texts('<name-card repeat.for="u of users; key: kind" name.bind="u.name"></name-card>', { users: users().map((u) => ({ ...u, kind: 'x' })) })).toEqual([['name-card', 'x'], ['name-card', 'x']]);
+    expect(await texts('<name-card repeat.for="u of users; key: kind" name.bind="u.name"></name-card>', { users: ['x', 'x', 'y'].map((kind) => ({ kind, name: 'Ada' })) })).toEqual([['name-card', 'x'], ['name-card', 'x'], ['name-card', 'y']]);
     expect(await texts('<name-card repeat.for="u of users; key: ref" name.bind="u.name"></name-card>', { users: users().map((u) => ({ ...u, ref: {} })) })).toEqual([['name-card', 'John Doe'], ['name-card', 'Jane Smith']]);
   });
 
@@ -85,6 +86,39 @@ describe('item text of a repeated component on Aurelia 2', () => {
 
   it('is found for a component inside a repeated plain element', async () => {
     expect(await texts('<ul><li repeat.for="n of names"><name-card name.bind="n"></name-card></li></ul>', { names: ['Ada'] })).toEqual([['name-card', 'Ada']]);
+  });
+});
+
+describe('item texts that tell nothing apart', () => {
+  const labels = '<label-row repeat.for="n of names" name.bind="n"></label-row>';
+
+  it('are left out when every item starts with the same label, and when every key is the same', async () => {
+    expect(await texts(labels, { names: ['Ada', 'Bob', 'Cid'] })).toEqual([]);
+    expect(await texts('<name-card repeat.for="u of users; key: kind" name.bind="u.name"></name-card>', { users: users().map((u) => ({ ...u, kind: 'x' })) })).toEqual([]);
+  });
+
+  it('stay when one of them differs', async () => {
+    expect(await texts('<name-card repeat.for="n of names" name.bind="n"></name-card>', { names: ['Open', 'Open', 'Paid'] })).toEqual([['name-card', 'Open'], ['name-card', 'Open'], ['name-card', 'Paid']]);
+  });
+
+  it('stay for a single item, also with two components in it', async () => {
+    expect(await texts(labels, { names: ['Ada'] })).toEqual([['label-row', 'Type:']]);
+    expect(await texts('<div repeat.for="u of users; key: id"><name-card name.bind="u.name"></name-card><name-card name.bind="u.name"></name-card></div>', { users: [{ id: 7, name: 'Ada' }] })).toEqual([['name-card', '7'], ['name-card', '7']]);
+  });
+
+  it('are judged for each repeat', async () => {
+    expect(await texts(`${labels}<name-card repeat.for="n of names" name.bind="n"></name-card>`, { names: ['Ada', 'Bob'] })).toEqual([['name-card', 'Ada'], ['name-card', 'Bob']]);
+  });
+
+  it('count as the same when they differ only behind the cut', async () => {
+    expect(await texts('<name-card repeat.for="n of names" name.bind="n"></name-card>', { names: [`${'x'.repeat(20)}1`, `${'x'.repeat(20)}2`] })).toEqual([]);
+  });
+
+  it('do not count an item without a text', async () => {
+    const items = [{ name: 'Open' }, { name: 'abc-1', token: 'abc-1' }];
+    const markup = '<name-card repeat.for="i of items" name.bind="i.name"></name-card>';
+    expect(await texts(markup, { items })).toEqual([['name-card', 'Open']]);
+    expect(await texts(markup, { items: [items[0], ...items] })).toEqual([]);
   });
 });
 
@@ -213,6 +247,12 @@ describe('item text on Aurelia 1', () => {
     const cards = ['John Doe', 'Jane Smith'].map((name) => ({ controllers: [v1El({}, host(`<div>${name[0]}</div><h3>${name}</h3>`))], bindingContext: { user: { name } } }));
     expect(read(app(v1Repeat(cards)))).toEqual(['John Doe', 'Jane Smith']);
     expect(read(app(v1Repeat(cards)), /key/)).toEqual(['John Doe', 'Jane Smith']);
+  });
+
+  it('is left out when every item has the same, and stays for one item', () => {
+    const cards = ['John Doe', 'Jane Smith'].map((name) => ({ controllers: [v1El({}, host(`<b>Type:</b><i>${name}</i>`))], bindingContext: { user: { name } } }));
+    expect(read(app(v1Repeat(cards)))).toEqual([]);
+    expect(read(app(v1Repeat(cards.slice(1))))).toEqual(['Type:']);
   });
 
   it('reads a containerless item up to its anchor', () => {
