@@ -41,7 +41,10 @@ test.describe('Leak check in real DevTools', () => {
   };
   const profiling = (app: Page) => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getProfilingStatus().recording);
   // The report of a run then shows how often the first check named something that nothing holds
-  const noteFalseReport = async (panel: Cdp) => test.info().annotations.push({ type: 'confirmed once', description: (await texts(panel, '.leak-row-line')).join(', ') });
+  const noteFalseReport = async (panel: Cdp) => {
+    const rows = await texts(panel, '.leak-row-line');
+    if (rows.length) test.info().annotations.push({ type: 'confirmed once', description: rows.join(', ') });
+  };
 
   async function runCheck(panel: Cdp, firstTrip: () => Promise<void>, secondTrip = firstTrip, again = true) {
     if (again) await expect.poll(() => press(panel, 'Check for leaks')).toBe(true);
