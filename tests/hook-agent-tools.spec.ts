@@ -308,6 +308,70 @@ describe('agent tools', () => {
     });
   });
 
+  describe('long texts', () => {
+    const LIMIT = 20_000;
+    const warning = (id: number, message: string) => ({ id: `r${id}`, seq: id, t: id, layer: 'warnings', title: message.slice(0, 200), detail: { message } });
+    const failure = (message: string) => ({ id: 'e1', seq: 1, t: 1, layer: 'errors', title: message, detail: { error: message, source: 'error' } });
+    const reader = (rows: object[]) => discover({ timeline: () => ({ rows, dropped: 0, timeOrigin: 0, config: { recording: true, layers: TIMELINE_LAYERS, bufferSize: 500 } }) as any });
+    const read = (rows: object[]) => reader(rows).run('aurelia_timeline', { action: 'rows', limit: 500 });
+    const lengths = (answer: any, key: string) => answer.rows.map((row: any) => row.detail[key]?.length ?? 0);
+
+    it('shares 20,000 characters among the warnings, the newest first, also through the area warnings', async () => {
+      const { run } = reader(Array.from({ length: 50 }, (_, i) => warning(i, `${i} `.padEnd(1_900, 'w'))));
+      for (const answer of [await run('aurelia_timeline', { action: 'rows' }), await run('aurelia_read', { area: 'warnings' })]) {
+        expect(answer.truncated).toBe(true);
+        expect(lengths(answer, 'message')).toEqual([...Array(39).fill(0), 1_000, ...Array(10).fill(1_900)]);
+        expect(answer.rows.map((row: any) => !!row.truncated)).toEqual([...Array(40).fill(true), ...Array(10).fill(false)]);
+        expect(answer.rows[0].title).toBe('0 '.padEnd(200, 'w'));
+      }
+    });
+
+    it('takes the payload of a row first, then its texts, then the older rows', async () => {
+      const rows = [
+        { id: 'r1', seq: 1, t: 1, layer: 'event-bus', title: 'old', payload: { n: 1 }, detail: { channel: 'old', subscribers: 2 } },
+        { id: 'r2', seq: 2, t: 2, layer: 'plugins', title: 'saved', payload: 'p'.repeat(14_998), detail: { Plugin: 'cart', Note: 'n'.repeat(8_000), Short: 's'.repeat(200), Count: 3, Off: null } },
+      ];
+      const [older, newer] = (await read(rows)).rows;
+      expect(newer.payload).toHaveLength(14_998);
+      expect(newer.detail).toEqual({ Plugin: 'cart', Note: 'n'.repeat(5_000), Short: 's'.repeat(200), Count: 3, Off: null });
+      expect(older).toEqual({ id: 'r1', t: 1, layer: 'event-bus', title: 'old', detail: { channel: 'old', subscribers: 2 }, truncated: true });
+    });
+
+    it('shortens a long title, whose text stands in the detail', async () => {
+      const [row] = (await read([failure('x'.repeat(50_000))])).rows;
+      expect(row.title).toBe(`${'x'.repeat(200)}…`);
+      expect(row.detail).toEqual({ error: 'x'.repeat(LIMIT), source: 'error' });
+      expect(row.truncated).toBe(true);
+    });
+
+    it('says nothing about a cut when the texts take the 20,000 characters exactly', async () => {
+      const answer = await read([warning(1, 'a'.repeat(LIMIT / 2)), warning(2, 'b'.repeat(LIMIT / 2))]);
+      expect(lengths(answer, 'message')).toEqual([LIMIT / 2, LIMIT / 2]);
+      expect('truncated' in answer).toBe(false);
+    });
+
+    it('leaves the rows of the panel whole', async () => {
+      const rows = [warning(1, 'w'.repeat(30_000)), failure(`token: leak ${'x'.repeat(30_000)}`)];
+      const before = JSON.stringify(rows);
+      expect((await read(rows)).truncated).toBe(true);
+      expect(JSON.stringify(rows)).toBe(before);
+    });
+
+    it('hides a value before the cut, wherever the cut falls', async () => {
+      for (const length of [200, LIMIT]) {
+        for (let before = length - 30; before <= length + 5; before++) {
+          const answer = await read([failure(`${'x'.repeat(before)} token: "leakleakleak" ${'y'.repeat(LIMIT)}`)]);
+          expect(JSON.stringify(answer)).not.toMatch(/lea|eak/);
+        }
+      }
+    });
+
+    it('does not split a character of two parts', async () => {
+      const { title, detail } = (await read([failure(`x${'😀'.repeat(LIMIT)}`)])).rows[0];
+      expect([title.isWellFormed(), detail.error.isWellFormed(), detail.error.length]).toEqual([true, true, LIMIT - 1]);
+    });
+  });
+
   it('says when the Timeline is not recording', async () => {
     const result = await discover({ timeline: snapshot(false) }).run('aurelia_timeline', { action: 'rows' });
     expect(result.recording).toBe(false);

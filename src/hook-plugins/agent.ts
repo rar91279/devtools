@@ -1,5 +1,5 @@
 import type { AgentToolDeps, lineOf, Own } from '../hook/agent-tools';
-import { isArray, toText } from '../hook/natives';
+import { isArray, keysOf, maxOf, toText } from '../hook/natives';
 import { cancelText } from '../shared/cancel-text';
 import { HIDDEN, hideNamedValues } from '../shared/hide-secrets';
 import { TIMELINE_LAYERS, type ComponentNode, type ComponentTreeSnapshot, type HookCallError, type RecentUpdate, type TimelineRow, type TimelineSnapshot } from '../shared/types';
@@ -7,7 +7,12 @@ import type { PluginKit } from './kit';
 
 interface AgentNode { id: string; name: string; kind: string; item?: string; dialog?: true; children: AgentNode[]; more?: number }
 const MAX_NODES = 2000;
-const MAX_PAYLOADS = 20_000;
+const MAX_TEXTS = 20_000;
+/** A shorter text does not count, and a title is not longer: its full text stands in detail */
+const MAX_SHORT = 200;
+
+/** The first characters of a text, without half a character of two parts */
+const start = (text: string, length: number) => text.slice(0, length).replace(/[\uD800-\uDBFF]$/, '');
 
 const unknown = (what: string, list: string[]) => ({ error: `Unknown ${what}. See ${what}s.`, [`${what}s`]: list });
 const next = (tool: string, args: object, force?: object) => ({ ok: true, force, next: { tool: `aurelia_${tool}`, args } });
@@ -100,18 +105,26 @@ export const agentTools = (hook: any, { namesSecret, previewHolds }: Pick<Plugin
       picked.some(({ stack }) => stack === '') && 'A change here is reported later, so the writer is not known; cause says what started it. For a getter, or a property bound to one, watch what the getter reads (comesFrom in reactivity).',
       gone && `${gone} is no longer watched: its component or an object on its path was replaced or removed.`,
     ].filter(Boolean);
-    let left = MAX_PAYLOADS;
+    let left = MAX_TEXTS;
     let truncated: true | undefined;
-    // the newest first, so the oldest payloads are the ones left out
+    // the newest first, so the oldest texts are the ones left out
     const rows = picked.reverse().map((picked) => {
-      const row = agentRow(hideNamedValues(picked, secret, namesSecret), snapshot.rows);
-      const text = (hide && toText((row.payload = hide(row.payload)))) ?? '';
-      if (text.length > left) {
-        row.payload = text.slice(0, left) || undefined;
-        row.truncated = truncated = true;
-        left = text.length;
-      }
-      left -= text.length;
+      const whole = agentRow(hideNamedValues(picked, secret, namesSecret), snapshot.rows);
+      if (!hide) return whole;
+      // hide copies the row, so the one in the Timeline stays whole
+      const row = hide(whole) as Omit<typeof whole, 'detail'> & { detail?: Record<string, any> };
+      const cut = (value: unknown, text: string) => {
+        if (text.length > left) {
+          value = start(text, left) || undefined;
+          row.truncated = truncated = true;
+        }
+        left = maxOf(0, left - text.length);
+        return value;
+      };
+      const { title, detail = {} } = row;
+      row.payload = cut(row.payload, toText(row.payload) ?? '');
+      for (const key of keysOf(detail)) if (detail[key]?.length > MAX_SHORT) detail[key] = cut(detail[key], detail[key]);
+      if (title.length > MAX_SHORT) row.title = `${start(title, MAX_SHORT)}…`;
       return row;
     });
     return { recording, rows: rows.reverse(), truncated, note: notes.join(' ') || undefined };

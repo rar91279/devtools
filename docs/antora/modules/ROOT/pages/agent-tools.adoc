@@ -223,7 +223,7 @@ The areas of `aurelia_read`:
 Things to know when an answer looks incomplete:
 
 * Long answers are cut and say so with `truncated`, `more` or "…". Ask with an id, a `path` or a `limit`.
-* The payloads in the `rows` of `aurelia_timeline` share 20,000 characters, the newest first. A longer one is cut to a text, an older one can be missing, and both rows say `truncated`. A `layer` without the large rows leaves more room for the others; a smaller `limit` does not. For messages, `aurelia_read` with the area `messages` and the channel as `id` gives the payloads of that channel alone, also up to 20,000 characters.
+* The payloads and long texts in the `rows` of `aurelia_timeline` share 20,000 characters, the newest first. Long texts are those over 200 characters in `detail`: a warning, an error, a text of a plugin. A longer one is cut, an older one can be missing, and both rows say `truncated`. The title of a row always stays, up to 200 characters. A `layer` without the large rows leaves more room for the others; a smaller `limit` does not. `aurelia_read` with the area `warnings` has the same limit. For messages, `aurelia_read` with the area `messages` and the channel as `id` gives the payloads of that channel alone, also up to 20,000 characters.
 * A change of a property that you watch in the panel has the place that wrote it as `site`; the agent's own watch gives the `stack`.
 * Places in answers (`site`, `subscribedAt`, stacks) have the line of the file as the page runs it, which can differ from your source file: the page cannot read source maps. The panel shows the line of your source file.
 * An agent watches a value of a service through a component that holds the service, like `aui-3.session.user`; it cannot name the service itself.

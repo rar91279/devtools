@@ -437,6 +437,25 @@ test.describe('Agent tools in real DevTools', () => {
       expect(text.includes('leak')).toBe(false);
     });
 
+    test(`agent reads many long warnings in a limited answer on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('counter').first()).toBeVisible();
+      await waitForHook(app);
+      expect((await runTool(app, 'aurelia_timeline', { action: 'start' })).recording).toBe(true);
+      await app.evaluate(() => {
+        for (let i = 0; i < 50; i++) console.warn(`[DEV:aurelia] long warning ${i} ${'w'.repeat(1_900)}`);
+      });
+
+      for (const answer of [await runTool(app, 'aurelia_timeline', { action: 'rows', layer: 'warnings' }), await runTool(app, 'aurelia_read', { area: 'warnings' })]) {
+        const rows: { title: string; detail: { message?: string }; truncated?: true }[] = answer.rows.filter((row: { title: string }) => row.title.startsWith('long warning'));
+        expect(rows).toHaveLength(50);
+        expect(rows.reduce((sum, { detail }) => sum + (detail.message?.length ?? 0), 0)).toBeLessThanOrEqual(20_000);
+        expect(rows.at(-1)!.detail.message).toMatch(/long warning 49 w{1900}$/);
+        expect([rows.at(-1)!.truncated, rows[0].truncated, answer.truncated]).toEqual([undefined, true, true]);
+      }
+    });
+
     test(`agent finds who wrote a value, with Track updates off, on Aurelia ${version}`, async () => {
       const app = context.pages()[0] ?? (await context.newPage());
       const console: string[] = [];

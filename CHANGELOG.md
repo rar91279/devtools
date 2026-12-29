@@ -22,6 +22,8 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 - *Editor* reads the scripts of the page once more for a class without a source map, no longer at each click. A reload or a new script allows one more look. Aurelia 1 and 2.
 
+- **Agent tools**: long texts of warnings, errors and plugins in the `rows` of `aurelia_timeline` and in the area `warnings` of `aurelia_read` share the 20,000 characters of the payloads, the newest first, and what is cut says `truncated`. Before, they had no limit. Aurelia 1 and 2.
+
 ## [2.0.0-rc.5] - 2026-12-29
 
 Fifth release candidate for 2.0.0. Changes since 2.0.0-rc.4.

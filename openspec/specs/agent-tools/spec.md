@@ -447,7 +447,7 @@ A text, ranking or rule that the panel shows SHALL come to the agent from the sa
 - **THEN** its `text` is the first 500 characters and "…"
 
 ### Requirement: Timeline rows action
-`aurelia_timeline` with `action` `rows` SHALL return the last `limit` Timeline rows (default 100, at most 500), of one `layer` when given, each with its id, time, layer, title, `componentId`, component name, duration, payload, `detail` and cause, masked. The payloads of an answer SHALL share 20,000 characters, the newest first; a cut one SHALL be a text and the answer SHALL say `truncated`. It SHALL say when the Timeline is not recording and which layers are off in the panel.
+`aurelia_timeline` with `action` `rows` SHALL return the last `limit` Timeline rows (default 100, at most 500), of one `layer` when given, each with its id, time, layer, title, `componentId`, component name, duration, payload, `detail` and cause, masked. Payloads and long texts (warning, error, plugin) SHALL share 20,000 characters, newest first; a cut one is a text and says `truncated`. A title over 200 SHALL end in "…". It SHALL say when the Timeline is not recording and which layers are off.
 
 #### Scenario: Not recording [unit]
 - **WHEN** the Timeline is not recording and an agent asks for `rows`
@@ -476,6 +476,22 @@ A text, ranking or rule that the panel shows SHALL come to the agent from the sa
 #### Scenario: Hidden before the cut [unit]
 - **WHEN** a large payload holds an object under `token` behind the place of the cut or across it
 - **THEN** no part of the hidden value is in the answer
+
+#### Scenario: Long warnings [unit]
+- **WHEN** 50 warnings of 2,000 characters are recorded and an agent asks for `rows`
+- **THEN** the `detail` texts of the answer together hold at most 20,000 characters, the newest are complete, cut rows and the answer have `truncated: true`
+
+#### Scenario: Rows of the panel stay [unit]
+- **WHEN** an answer cut the text of a warning
+- **THEN** the row in the Timeline still has the whole text
+
+#### Scenario: Hidden text before the cut [unit]
+- **WHEN** a hidden value stands across the place of the cut in the text of an error
+- **THEN** no part of it is in the answer
+
+#### Scenario: Long error title [unit]
+- **WHEN** an error of 50,000 characters is recorded and an agent asks for `rows`
+- **THEN** the row's title is its first 200 characters and "…", and `detail` holds the first 20,000
 
 ### Requirement: Why a property does not update
 The area `reactivity` SHALL give per property of the Reactivity section `reason` and `fix` in the words of the panel, without the property's name, when the view does not follow it, on Aurelia 1 and 2. A property without a reason SHALL have neither field; those with a reason SHALL come first. `others` SHALL name the properties no binding names that the panel marks in Properties, one entry per reason.
