@@ -303,14 +303,14 @@ export function buildTree(roots: Controller[], getId: (c: Controller) => string,
 }
 
 /** aurelia-templating: a view and the default content that its slots show, each a view of its own; none for what is no view.
-    A slot that hands its content on (destinationSlots) also makes its default content, but never shows it.
+    A slot that hands its content on (destinationSlots) also makes its default content, but does not show it at first; only `held` brings it in.
     The view of a routed or composed component comes without its slots: that component lists them itself */
-export const v1WithSlots = (view: any, owner: Controller): any[] =>
-  isArray(view?.controllers) ? [view, ...valuesOf<any>((v1Children(view, owner) === view.controllers && view.slots) || {}).flatMap((slot) => v1WithSlots(!slot.destinationSlots && slot.contentView, owner))] : [];
+export const v1WithSlots = (view: any, owner: Controller, held = false): any[] =>
+  isArray(view?.controllers) ? [view, ...valuesOf<any>((v1Children(view, owner) === view.controllers && view.slots) || {}).flatMap((slot) => v1WithSlots((held || !slot.destinationSlots) && slot.contentView, owner, held))] : [];
 
 /** aurelia-templating: a controller's own view plus the views in the ViewSlot of its element container (if, repeat, router-view, compose).
     A layout with view-cache keeps its earlier pages among the children of its view, unbound and before the one it shows; only `held` brings them in */
-export const v1Views = (c: Controller, held = false): any[] => [c.view, c.view?.children?.filter((view: any, i: number, all: any[]) => held || view.isBound !== false || !all[i + 1]), c.container?.viewSlot?.children].flat().flatMap((view) => v1WithSlots(view, c));
+export const v1Views = (c: Controller, held = false): any[] => [c.view, c.view?.children?.filter((view: any, i: number, all: any[]) => held || view.isBound !== false || !all[i + 1]), c.container?.viewSlot?.children].flat().flatMap((view) => v1WithSlots(view, c, held));
 
 /** The controllers a view brings in: the component of a routed or composed view, else those of its template */
 export const v1Children = (view: any, owner: Controller): Controller[] => (view.controller && view.controller !== owner ? [view.controller] : view.controllers);

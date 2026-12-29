@@ -180,6 +180,48 @@ test.describe('Leak check in real DevTools', () => {
     panel.close();
   });
 
+  // Aurelia keeps the layouts with view-cache, and the pages in them, for the next use
+  const cachedRoute = async (app: Page, route: string) => {
+    await app.evaluate((to) => {
+      const page = window as any;
+      page.shownLayout = document.querySelector('.cached-layout');
+      void (document.querySelector('[aurelia-app]') as any ?? document.body).aurelia.root.viewModel.router.navigate(to);
+    }, route);
+    // the text of the page before stays in a cached layout, so the change of the layout element shows the change of the page
+    await expect.poll(() => app.evaluate((to) => {
+      const layouts = [...document.querySelectorAll('.cached-layout')];
+      return layouts.length === 1 && layouts[0] !== (window as any).shownLayout && !!layouts[0].querySelector(`:scope > .${to}`);
+    }, route)).toBe(true);
+    await app.evaluate(() => void delete (window as any).shownLayout);
+  };
+
+  test('reports no leak for Aurelia 1 routes whose layout has view-cache', async () => {
+    const { app, panel } = await openMemory('http://localhost:4175/cached-list?cached');
+    await expect(app.locator('.cached-list-heading')).toHaveCount(1);
+    await runCheck(panel, async () => {
+      await cachedRoute(app, 'cached-detail');
+      await cachedRoute(app, 'cached-list');
+    });
+    // the left text of earlier pages makes DOM nodes grow, so the sentence can be the longer one
+    expect(await text(panel, '.leak-result-heading')).toMatch(/^No leak/);
+    expect(await texts(panel, '.leak-row-line')).toEqual([]);
+    panel.close();
+  });
+
+  test('still finds the Aurelia 1 leaky page between routes whose layout has view-cache', async () => {
+    const { app, panel } = await openMemory('http://localhost:4175/cached-list?cached&leak');
+    await expect(app.locator('.cached-list-heading')).toHaveCount(1);
+    await runCheck(panel, async () => {
+      await app.click('.nav-leaky');
+      await expect(app.locator('.leaky-page')).toBeVisible();
+      await expect(app.locator('.cached-layout')).toHaveCount(0);
+      await cachedRoute(app, 'cached-list');
+    });
+    expect(await texts(panel, '.leak-row-line')).toEqual(['leaky-page']);
+    expect(await texts(panel, '.leak-reasons li')).toEqual(['Message subscription to "leaky:ping" was not disposed (added in activate())']);
+    panel.close();
+  });
+
   test('waits at Check for a Profiler recording that began during the check, and reports no leak after its Stop', async () => {
     const { app, panel } = await openMemory('http://localhost:4175/');
     const trip = async () => {

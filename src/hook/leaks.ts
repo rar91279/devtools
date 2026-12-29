@@ -127,6 +127,8 @@ export function createLeakCheck(deps: LeakCheckDeps) {
   let records: Tracked[] = [];
   let removed = new Set<string>();
   let items = new Set<Item>();
+  /** Aurelia 1 view factories with view-cache that took a view back during the check */
+  let factories: Array<Ref<any>> = [];
   let before: MemoryCounts | null = null;
   let last = new Map<string, { type: unknown; viewModels: Array<Ref<object>> }>();
   let lastRows: Array<{ name: string; count: number; reason?: LeakReason }> = [];
@@ -254,6 +256,10 @@ export function createLeakCheck(deps: LeakCheckDeps) {
       if (!proto || !V1_CONTROLLER_HOOKS.every((key) => isFunction(proto[key]))) continue;
       for (const key of V1_CONTROLLER_HOOKS) patches.wrap(proto, key, v1Around);
       wrapV1RouteViewModels(patches, record.container, (viewModel) => patches.wrapHooks(viewModel, routeHookAround, V1_ROUTER_HOOKS));
+      patches.wrap(methodOwner(record.aurelia.root.view?.viewFactory, 'returnViewToCache'), 'returnViewToCache', (orig, self, args) => {
+        if (self.cache && !factories.some((ref) => ref.deref() === self)) factories.push(weakRef(self));
+        return orig.apply(self, args);
+      });
     }
     const target = (self: unknown): 'window' | 'document' | null => (self === win ? 'window' : self === doc ? 'document' : null);
     const ownersOf = (key: string) => new Set([ownerOf(win, key), ownerOf(doc, key)]);
@@ -333,10 +339,11 @@ export function createLeakCheck(deps: LeakCheckDeps) {
     records = [];
     removed = new Set();
     items = new Set();
+    factories = [];
     before = null;
   };
 
-  /** Every controller the app can still reach, cached views of template controllers included, active or not; false: only an `if` without cache holds it, until it makes its next view */
+  /** Every controller the app can still reach, cached views of template controllers included, active or not; false: only an `if` without cache holds it, until it makes its next view, or an Aurelia 1 view cache */
   const reachable = (): Map<Controller, boolean> => {
     const seen = new Map<Controller, boolean>();
     const visit = (controller: Controller, reused: boolean): void => {
@@ -345,16 +352,17 @@ export function createLeakCheck(deps: LeakCheckDeps) {
       for (const child of controllersIn(controller)) visit(child, reused && (child.isActive || controller.viewModel?.cache !== false));
     };
     roots().flatMap(withDialogs).forEach((root) => visit(root, true));
-    const visitV1 = (controller: Controller): void => {
+    const visitV1 = (controller: Controller, reused: boolean): void => {
       if (!controller?.behavior || seen.has(controller)) return;
-      seen.set(controller, true);
-      // a bound if keeps its hidden view while cache is on
-      const cached = controller.isBound && controller.behavior.liftsContent ? controller.viewModel?.view : null;
-      for (const view of [...v1Views(controller, true), ...v1WithSlots(cached, controller)]) {
-        for (const child of v1Children(view, controller)) visitV1(child);
+      seen.set(controller, reused);
+      // an if keeps its hidden view while cache is on, also while it is unbound itself
+      const cached = controller.behavior.liftsContent ? controller.viewModel?.view : null;
+      for (const view of [...v1Views(controller, true), ...v1WithSlots(cached, controller, true)]) {
+        for (const child of v1Children(view, controller)) visitV1(child, reused);
       }
     };
-    v1Roots(deps.records()).forEach(visitV1);
+    v1Roots(deps.records()).forEach((root) => visitV1(root, true));
+    for (const factory of factories) for (const view of factory.deref()?.cache ?? []) visitV1({ behavior: {}, view }, false);
     return seen;
   };
 
