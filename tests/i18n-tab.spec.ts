@@ -122,6 +122,24 @@ describe('i18n tab Missing view', () => {
     await stop(true);
   });
 
+  it('keeps Re-translate page disabled until the page answered Record, so a click before that does nothing', async () => {
+    const { host, appHost, stop } = await render();
+    let recorded: () => void = () => undefined;
+    host.i18nRecord = mock(() => new Promise((resolve) => (recorded = () => resolve(answer(true))))) as any;
+    button(appHost, 'Record')!.click();
+    await settle();
+    expect(host.i18nRecord).toHaveBeenCalledTimes(1);
+    button(appHost, 'Re-translate page')!.click();
+    await settle();
+    expect([button(appHost, 'Re-translate page')!.disabled, host.i18nRetranslate.mock.calls.length]).toEqual([true, 0]);
+    recorded();
+    await settle();
+    button(appHost, 'Re-translate page')!.click();
+    await settle();
+    expect(host.i18nRetranslate).toHaveBeenCalledTimes(1);
+    await stop(true);
+  });
+
   it('marks its tab while keys are recorded, also hidden, until Stop, a reload or its end', async () => {
     const { host, shell, tab, stop } = await render();
     await tab().toggleRecord();

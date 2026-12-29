@@ -1329,6 +1329,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-i18n .i18n-missing-empty')?.textContent.trim()`)).toBe('Record to list keys the page asks for and does not find. Keys missing from the catalog are in Keys.');
     await click('Record', 'i18n');
     await expect.poll(ownTr).toBe(true);
+    await expect.poll(() => panel.eval<boolean>(`document.querySelector('#panel-i18n .i18n-retranslate').disabled`)).toBe(false);
     await click('Re-translate page', 'i18n');
     await expect.poll(() => panel.eval<string[]>(`[...document.querySelectorAll('#panel-i18n .i18n-missing-table tbody tr')].map((tr) => [...tr.children].slice(0, 4).map((td) => td.textContent.trim()).join(' | '))`)).toContain('demo.nameHint | translation | en | missing');
     await click('Stop', 'i18n');
