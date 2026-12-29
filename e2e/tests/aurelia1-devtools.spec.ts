@@ -652,7 +652,10 @@ test.describe('Aurelia 1 in real DevTools', () => {
     for (const path of ['about', 'users/:id', 'reports']) expect(await panel.eval<boolean>(`!!${route(path)}`)).toBe(true);
 
     await panel.eval(`(() => { const input = document.querySelector('#panel-router input[aria-label^="Navigate"]') ?? document.querySelector('#panel-router .navigate-input'); input.value = '/about'; input.dispatchEvent(new Event('input')); return true; })()`);
-    await panel.eval(`([...document.querySelectorAll('#panel-router button')].find((b) => b.textContent.trim() === 'Go').click(), true)`);
+    const go = `[...document.querySelectorAll('#panel-router button')].find((b) => b.textContent.trim() === 'Go')`;
+    // enabled once the typed path is rendered
+    await expect.poll(() => panel.eval<boolean>(`${go}.disabled`)).toBe(false);
+    await panel.eval(`(${go}.click(), true)`);
     await expect(app).toHaveURL(/\/about$/);
     await expect.poll(() => panel.eval<string | null>(`${route('about')}?.getAttribute('aria-describedby') ?? null`), { timeout: 10000 }).not.toBeNull();
     // the routes are read right after Go, some time before the event of the navigation; History chooses its row as it opens
