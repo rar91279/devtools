@@ -2831,7 +2831,8 @@ Three notes from a real Aurelia 1 app. The faults are fixed; these points stay.
 
 | Finding | State | Note |
 |---|---|---|
-| Components in the default content of an Aurelia 1 `<slot>` are missing from the tree | planned, 101/5 | about 55 bytes in `hook.js`; tried and works |
+| Components in the default content of an Aurelia 1 `<slot>` are missing from the tree | built, 101/5 | below the component with the slot; a slot that hands its content on to another component never shows its own default, so that is left out |
+| Reactivity, the Template section and "Its bindings" leave out the texts, attributes and events bound in the default content of an Aurelia 1 `<slot>` | open | found in 101/5; these read the bindings of the component's own view and of `if` and `repeat` only. Cost not measured |
 | The leak check probably reports what an open Aurelia 2 dialog keeps in a cached `if` | planned, 101/12 | read in the code only; about 29 bytes |
 | With `view-cache` on a layout the page shown before can be a second row | planned, 101/6 | Aurelia keeps its view among the children of the layout |
 | The outline of a layout page that has no elements, or matches no slot of the layout | open | there is nothing to outline |
@@ -2887,7 +2888,7 @@ Checked against HEAD:
 | Rows for agents | true; the mask runs after the rows are made, so the cut has to hide first | 101/2 `agent-rows-cut`, built: `hook-plugins.js` 19,994 (+203, 6 left), `hook.js` 257,631 (+14, 2,369 left) |
 | Copy as JSON over 1 MB | true, and the same gap in *Copy as JSON* of a property | 101/3 `copy-hides-before-cut`, both, built: `hook.js` 257,681 (+50, 2,319 left) |
 | Same text in every row | true | 101/4 `item-text-tells-apart`, built: `hook.js` 257,788 (+107, 2,212 left) |
-| Default content of a slot | true: `contentView` of the slot holds it | 101/5 `v1-slot-default-content` |
+| Default content of a slot | true: `contentView` of the slot holds it | 101/5 `v1-slot-default-content`, built: `hook.js` 257,902 (+114, 2,098 left) |
 | Cached layout | true: the old page stays in the children of the layout, unbound; `v1Places` even takes the old one | 101/6 `v1-view-cache-layout` |
 | Guard on Aurelia 1 | true. The router gives no name. Its plan tells which pages came, but the hook has to note that `authorize` passed, else a step and a `canActivate` cannot be told apart | 101/7 `v1-guard-named`, also in the Router tab |
 | Old value | true, both | 101/8 `no-made-up-old-value` |
