@@ -49,6 +49,7 @@ describe('ComponentsTab frame rows', () => {
       getItemTexts: mock().mockResolvedValue({}),
       getFrameHosts: mock().mockResolvedValue([{ src: SAME, ownerId: 'aui-2' }, { src: CROSS, ownerId: null }]),
       readFrames: mock().mockResolvedValue(true),
+      awaitsFrame: mock().mockResolvedValue(false),
       selectComponentByKey: mock(),
       revealInElements: mock().mockResolvedValue(true),
       getErrorCounts: mock().mockResolvedValue({}),
@@ -417,6 +418,25 @@ describe('ComponentsTab frame rows', () => {
       await pass(500);
       expect(tab.selectedKey).toBe(`b4@${SAME}`);
       expect(said).toContain(AGAIN);
+    });
+
+    it.each([['the selected frame', SAME], ['another frame', null]])('keeps the rows of %s open while it has no document, and lists the frames again when it is gone', async (_name, selected) => {
+      if (selected) await select(`a4@${SAME}`);
+      const selectedKey = tab.selectedKey;
+      said.length = 0;
+      trees[SAME] = { error: 'E_NOTFOUND' } as any;
+      debugHost.awaitsFrame.mockResolvedValue(true);
+      debugHost.readFrames.mockClear();
+      tab.onFrameTreeChanged();
+      await pass(1000);
+      expect(debugHost.awaitsFrame).toHaveBeenCalledWith(SAME);
+      expect([!!find(tab.items, `a4@${SAME}`), tab.selectedKey, tab.isStale]).toEqual([true, selectedKey, false]);
+      expect([shell.refreshFrames.mock.calls.length, debugHost.readFrames.mock.calls.length, said]).toEqual([0, 0, []]);
+      debugHost.awaitsFrame.mockResolvedValue(false);
+      tab.onFrameTreeChanged();
+      await pass(1000);
+      expect(shell.refreshFrames).toHaveBeenCalledTimes(1);
+      expect(debugHost.readFrames).toHaveBeenLastCalledWith([]);
     });
 
     it('ends the search when the frame is gone', async () => {

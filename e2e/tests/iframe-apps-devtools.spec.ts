@@ -32,6 +32,15 @@ async function selectRow(panel: Cdp, frame: string, name: string) {
   await expect.poll(() => panel.eval<string>(`document.querySelector('${INSPECTOR} .component-name')?.textContent.trim()`), { timeout: 10000 }).toBe(name);
 }
 
+// Later announcements replace the live region text, so every announcement is recorded
+const recordAnnouncements = (panel: Cdp) => panel.eval(`(() => {
+  const announcer = ${PANEL_VM}.announcer;
+  const said = (window.__said = []);
+  const announce = announcer.announce.bind(announcer);
+  announcer.announce = (text) => (said.push(text), announce(text));
+  return true;
+})()`);
+
 const hookInstalled = (app: Page, url: string) => app.frame({ url })!.evaluate(() => !!(window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__?.__au_devtools_installed__);
 
 async function showElementsPane(port: string): Promise<Cdp> {
@@ -98,14 +107,7 @@ test.describe('Aurelia apps in iframes in real DevTools', () => {
     expect(await hookInstalled(app, CROSS)).toBe(true);
     await expect.poll(() => panel.eval<string | null>(FRAME_LABEL)).toBe('App in localhost:4174/');
 
-    // Later announcements (the tree count) replace the live region text, so every announcement is recorded
-    await panel.eval(`(() => {
-      const announcer = document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel.announcer;
-      const said = (window.__said = []);
-      const announce = announcer.announce.bind(announcer);
-      announcer.announce = (text) => (said.push(text), announce(text));
-      return true;
-    })()`);
+    await recordAnnouncements(panel);
     await app.evaluate(() => document.querySelector('iframe[title="Embedded production app"]')!.remove());
     await expect.poll(() => panel.eval<string[]>('window.__said'), { timeout: 10000 }).toContain('The frame of the selected component is gone.');
     await expect.poll(() => panel.eval<string[]>(FRAME_ROWS)).toEqual(['iframe localhost:4192/']);
@@ -222,19 +224,35 @@ test.describe('Aurelia apps in iframes in real DevTools', () => {
       // The debug host knows the first document of the frame before that one goes
       await expect.poll(() => panel.eval<unknown[]>(`[${pick}.getAttribute('aria-pressed'), ${PANEL_VM}.debugHost.picking, ${PANEL_VM}.debugHost.frameOrigin !== null]`)).toEqual(['true', true, true]);
 
-      // Later announcements replace the live region text, and the new document may give the same ids, so every announcement is recorded
-      await panel.eval(`(() => {
-        const announcer = ${PANEL_VM}.announcer;
-        const said = (window.__said = []);
-        const announce = announcer.announce.bind(announcer);
-        announcer.announce = (text) => (said.push(text), announce(text));
-        return true;
-      })()`);
+      await recordAnnouncements(panel);
       await app.frame({ url })!.evaluate(() => { setTimeout(() => location.reload()); });
       await expect.poll(() => panel.eval<string[]>('window.__said'), { timeout: 20000 }).toContain('Selected user-card again after the page reloaded.');
       await expect.poll(() => panel.eval<number>(selected)).toBe(1);
       await expect.poll(() => panel.eval<string>(`document.querySelector('${INSPECTOR} .component-name')?.textContent.trim()`), { timeout: 10000 }).toBe('user-card');
       expect(await panel.eval<string | null>(`${pick}.getAttribute('aria-pressed')`)).toBe('false');
+      expect(await panel.eval<string[]>('window.__said')).not.toContain('The frame of the selected component is gone.');
+      panel.close();
+    });
+  }
+
+  for (const [path, url, version] of [['frames.html', SAME, 'Aurelia 2'], ['frames-v1.html', V1, 'Aurelia 1']]) {
+    test(`ten reloads of the iframe alone never count as its removal (${version})`, async () => {
+      const app = await openFrames(context, path, [url]);
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      await selectRow(panel, url, 'counter');
+      await expect.poll(() => panel.eval<unknown[]>(`[${PANEL_VM}.selectedFrame, ${PANEL_VM}.debugHost.frameOrigin !== null]`)).toEqual([url, true]);
+      await recordAnnouncements(panel);
+      // Asks the frame all the time, so that some questions meet it without a document
+      await panel.eval(`(window.__asking = setInterval(() => ${PANEL_VM}.debugHost.getErrorCounts(), 5), true)`);
+      const frame = () => app.frame({ url })!;
+      for (let i = 0; i < 10; i++) {
+        await frame().evaluate(() => { (window as any).__beforeReload = true; setTimeout(() => location.reload()); });
+        await expect.poll(() => frame().evaluate(() => !(window as any).__beforeReload && !!document.querySelector('counter .increment')).catch(() => false), { timeout: 15000 }).toBe(true);
+      }
+      await panel.eval('(clearInterval(window.__asking), true)');
+      await expect.poll(() => panel.eval<number>(`${PANEL_VM}.debugHost.awaitedFrames.size`), { timeout: 15000 }).toBe(0);
+      await expect.poll(() => panel.eval<boolean>(`${ROW(url, 'counter')}?.getAttribute('aria-selected') === 'true'`), { timeout: 20000 }).toBe(true);
+      expect(await panel.eval<string | null>(`${PANEL_VM}.selectedFrame`)).toBe(url);
       expect(await panel.eval<string[]>('window.__said')).not.toContain('The frame of the selected component is gone.');
       panel.close();
     });

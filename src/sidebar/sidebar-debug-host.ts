@@ -115,7 +115,7 @@ export interface DebugHostConsumer {
   followSelectionFrame?: boolean;
   onFrameGone?(): void;
   onFrameChanged?(): void;
-  /** A tree change in a frame the panel reads that is not its selected frame (null: the top frame) */
+  /** The tree of a frame the panel reads is to be read again: it changed in a frame that is not the selected one (null: the top frame), or the wait for a frame without a document is over */
   onFrameTreeChanged?(frame: string | null): void;
   /** A write to the component succeeded; its other values may have changed through a handler */
   onValueWritten?(componentKey: string): void;
@@ -288,6 +288,18 @@ const originOf = (url: string): string | null => {
   }
 };
 
+const FRAME_WAIT_MS = 500;
+const FRAME_WAITS = 20;
+
+// While an iframe has no document its window is at about:blank or not readable, and only the address it was loaded with names it
+const holdsIframe = (frameURL: string) => `(function __au_holds_iframe__() {
+  return [...document.querySelectorAll('iframe')].some((iframe) => {
+    let url;
+    try { url = String(iframe.contentWindow.location.href); } catch (e) {}
+    return (url && url !== 'about:blank' ? url : iframe.src).replace(/#.*$/, '') === ${JSON.stringify(withoutHash(frameURL))};
+  });
+})()`;
+
 function frameLabel(url: string): string {
   try {
     const parsed = new URL(url);
@@ -389,6 +401,10 @@ export class SidebarDebugHost {
   private highlightFrame: string | null | undefined = undefined;
   /** Frames DevTools could no longer find (E_NOTFOUND); left out of the list while their document lingers in the resources */
   private readonly goneFrames = new Set<string>();
+  /** Frames without a document whose iframe may still be there, each with the first answer: whether the top page holds it */
+  private awaitedFrames = new Map<string, Promise<boolean>>();
+  /** What listFrames answered last; a frame that is waited for keeps its row */
+  private listed: InspectedFrame[] = [];
   private findingFrame = false;
   private surface: FrameSurface = 'sidebar';
   private timeOrigin: number | null = null;
@@ -443,6 +459,7 @@ export class SidebarDebugHost {
     this.navigationListener = null;
     this.stopHookEvents?.();
     this.stopHookEvents = null;
+    this.awaitedFrames = new Map();
     this.consumer = null;
   }
 
@@ -574,11 +591,16 @@ export class SidebarDebugHost {
     const top = await this.probeFrame(null);
     const topOrigin = top ? originOf(top.href) : null;
     const candidates = [...new Set([...documents, ...(top?.frames ?? []), ...(this.selectedFrame ? [this.selectedFrame] : []), ...this.readFrameURLs])].filter((url) => url !== top?.href);
-    const probed = await Promise.all(candidates.map(async (url) => ({ url, probe: await this.probeFrame(url) })));
+    const probed = await Promise.all(
+      candidates.map(async (url) => {
+        const probe = await this.probeFrame(url);
+        return { url, probe, kept: probe ? null : await this.awaitedRow(url) };
+      }),
+    );
     const frames: InspectedFrame[] = probed
       // A same-origin frame DevTools cannot find has moved on; the top frame already reported its current url
-      .filter(({ url, probe }) => (probe ? probe.apps > 0 : originOf(url) !== topOrigin && !this.goneFrames.has(url)))
-      .map(({ url, probe }) => ({
+      .filter(({ url, probe, kept }) => kept || (probe ? probe.apps > 0 : originOf(url) !== topOrigin && !this.goneFrames.has(url)))
+      .map(({ url, probe, kept }) => kept ?? {
         url,
         // DevTools evaluates at the url the frame loaded; the label shows where its app is now
         label: probe ? frameLabel(probe.href) : `${frameLabel(url)} (cannot inspect)`,
@@ -586,9 +608,27 @@ export class SidebarDebugHost {
         apps: probe?.apps ?? 0,
         version: probe?.version ?? null,
         inspectable: !!probe,
-      }));
+      });
     const topApps = top?.apps ?? 0;
-    return [{ url: null, label: topApps ? 'Top frame' : 'Top frame (no Aurelia)', title: top?.href ?? '', apps: topApps, version: top?.version ?? null, inspectable: true }, ...frames];
+    this.listed = [{ url: null, label: topApps ? 'Top frame' : 'Top frame (no Aurelia)', title: top?.href ?? '', apps: topApps, version: top?.version ?? null, inspectable: true }, ...frames];
+    return this.listed;
+  }
+
+  /** The row of a frame the panel reads, while its iframe has no document for the moment */
+  private async awaitedRow(url: string): Promise<InspectedFrame | null> {
+    const row = this.listed.find((frame) => frame.url === url && frame.inspectable);
+    const read = () => url === this.selectedFrame || this.readFrameURLs.includes(url);
+    if (!row || !read()) return null;
+    // With a reload of the page the frame went too, and that is no frame that is gone
+    await this.documentsChecked();
+    return read() && (await this.awaitsFrame(url)) ? row : null;
+  }
+
+  /** Whether the frame has no document for the moment, as while it reloads; false when it answers or is gone */
+  async awaitsFrame(frameURL: string): Promise<boolean> {
+    if (this.goneFrames.has(frameURL)) return false;
+    if (!this.awaitedFrames.has(frameURL)) await new Promise<void>((resolve) => this.evalAt(frameURL, 'performance.timeOrigin', () => resolve()));
+    return this.awaitedFrames.get(frameURL) ?? false;
   }
 
   private probeFrame(frameURL: string | null): Promise<FrameProbe | null> {
@@ -646,13 +686,13 @@ export class SidebarDebugHost {
     };
   }
 
-  /** A probe's failure only says the frame cannot be inspected; any other eval's E_NOTFOUND means the frame is gone */
+  /** A probe's failure only says the frame cannot be inspected; any other eval's E_NOTFOUND means the frame is gone or reloads */
   private evalAt<T>(frameURL: string | null, expression: string, callback: EvalCallback<T>, probe = false): void {
     // Callback form on purpose: the Chrome 151 promise form rejects DevTools errors without their code, so E_NOTFOUND would be lost
     if (!frameURL) return chrome.devtools.inspectedWindow.eval<T>(expression, callback);
     chrome.devtools.inspectedWindow.eval<T>(expression, { frameURL }, (result, exception) => {
       if (exception?.code === 'E_NOTFOUND') {
-        if (!probe) this.goneFrames.add(frameURL);
+        if (!probe) this.onNoDocument(frameURL);
       }
       else if (!exception) this.goneFrames.delete(frameURL);
       callback(result, exception);
@@ -661,20 +701,55 @@ export class SidebarDebugHost {
 
   private evalIn<T>(expression: string, callback: EvalCallback<T> = () => {}, frame = this.selectedFrame): void {
     this.evalAt<T>(frame, expression, (result, exception) => {
-      if (frame && frame === this.selectedFrame && exception?.code === 'E_NOTFOUND') void this.onSelectedFrameGone(frame);
+      if (this.consumer?.followSelectionFrame && frame && frame === this.selectedFrame && exception?.code === 'E_NOTFOUND') void this.findSelectionFrame(frame);
       callback(result, exception);
     });
   }
 
   /** The pane looks for the frame of $0 once more first, since DevTools may have moved a same-origin frame to its pushState url */
-  private async onSelectedFrameGone(frame: string): Promise<void> {
-    if (this.consumer?.followSelectionFrame) {
-      if (this.findingFrame) return;
-      this.findingFrame = true;
-      const found = await this.selectionFrame().finally(() => (this.findingFrame = false));
-      if (frame !== this.selectedFrame) return;
-      if (typeof found === 'string' && found !== frame) return this.getSelectedElementInfo();
-    }
+  private async findSelectionFrame(frame: string): Promise<void> {
+    if (this.findingFrame) return;
+    this.findingFrame = true;
+    const found = await this.selectionFrame().finally(() => (this.findingFrame = false));
+    if (frame !== this.selectedFrame) return;
+    if (typeof found === 'string' && found !== frame) return this.getSelectedElementInfo();
+    this.leaveSelectedFrame();
+  }
+
+  /** An iframe that reloads has no document for a moment, so a frame is gone only when the top page holds it no more or it stays without one */
+  private onNoDocument(frame: string): void {
+    if (this.consumer?.followSelectionFrame) return void this.goneFrames.add(frame);
+    if (this.goneFrames.has(frame)) return this.onFrameLost(frame);
+    if (this.awaitedFrames.has(frame)) return;
+    const awaited = this.awaitedFrames;
+    let tellHeld!: (held: boolean) => void;
+    awaited.set(frame, new Promise((resolve) => (tellHeld = resolve)));
+    const ask = (waitsLeft: number) =>
+      this.evalAt<boolean>(null, holdsIframe(frame), (held) => {
+        const waits = held === true && waitsLeft > 0 && awaited === this.awaitedFrames;
+        tellHeld(waits);
+        if (awaited !== this.awaitedFrames) return;
+        if (waits) return void setTimeout(() => awaited === this.awaitedFrames && look(waitsLeft - 1), FRAME_WAIT_MS);
+        awaited.delete(frame);
+        this.goneFrames.add(frame);
+        this.onFrameLost(frame);
+        if (waitsLeft < FRAME_WAITS) this.consumer?.onFrameTreeChanged?.(frame);
+      });
+    const look = (waitsLeft: number) =>
+      this.evalAt(frame, 'performance.timeOrigin', (_origin, exception) => {
+        if (awaited !== this.awaitedFrames) return;
+        if (exception?.code === 'E_NOTFOUND') return ask(waitsLeft);
+        awaited.delete(frame);
+        this.checkDocuments(() => this.consumer?.onFrameTreeChanged?.(frame));
+      }, true);
+    ask(FRAME_WAITS);
+  }
+
+  private onFrameLost(frame: string): void {
+    if (frame === this.selectedFrame) this.leaveSelectedFrame();
+  }
+
+  private leaveSelectedFrame(): void {
     void this.selectFrame(null);
     this.consumer?.onFrameGone?.();
   }
@@ -1160,6 +1235,8 @@ export class SidebarDebugHost {
     this.readFrameURLs = [];
     this.highlightFrame = undefined;
     this.goneFrames.clear();
+    this.awaitedFrames = new Map();
+    this.listed = [];
     this.pushes.clear();
     this.consumer?.onInspectedPageNavigated?.();
     this.interruptPicker();

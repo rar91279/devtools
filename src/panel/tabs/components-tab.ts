@@ -605,6 +605,9 @@ export class ComponentsTab {
       listed.length ? this.debugHost.getFrameHosts() : null,
       ...expanded.map((url) => this.debugHost.getComponentTreeV2(options, url)),
     ]);
+    const unanswered = expanded.filter((_url, i) => isHookCallError(trees[i]));
+    // A frame that has no document for the moment keeps its rows; the debug host tells when that is over
+    const awaited = new Set(unanswered.length ? await this.awaitedFrames(unanswered) : []);
     // Reads overlap; an older answer arriving last would replace the newer tree the restore selected in
     if (started !== this.treeReads) return;
     this.busy = false;
@@ -612,18 +615,17 @@ export class ComponentsTab {
     const previous = new Map(this.frameTrees);
     this.frameTrees.clear();
     // null: the hook is not installed there yet, so the row stays to be read on its next tree change
-    const unread = expanded.filter((url, i) => {
+    expanded.forEach((url, i) => {
       const tree = trees[i];
       if (tree && !isHookCallError(tree)) this.frameTrees.set(url, inFrame(tree.apps, url));
-      return isHookCallError(tree);
     });
     const waiting = this.waitingFrame(expanded);
-    if (waiting) {
-      const rows = previous.get(waiting);
-      if (rows) this.frameTrees.set(waiting, rows);
-      if (!this.treeTimer) this.scheduleReload(NAVIGATION_RETRY_MS);
+    if (waiting && !this.treeTimer) this.scheduleReload(NAVIGATION_RETRY_MS);
+    for (const url of waiting ? [...awaited, waiting] : awaited) {
+      const rows = previous.get(url);
+      if (rows) this.frameTrees.set(url, rows);
     }
-    const failed = unread.filter((url) => url !== waiting);
+    const failed = unanswered.filter((url) => url !== waiting && !awaited.has(url));
     // A frame that no longer answers is gone or moved: stop reading it and list the frames again
     if (failed.length) {
       failed.forEach((url) => this.expandedFrames.delete(url));
@@ -655,6 +657,11 @@ export class ComponentsTab {
     void this.readItemTexts(started);
     void this.shell?.refreshConsoleSlots();
     if (!result.apps.length) this.expandFrames(listed.filter((frame) => frame.inspectable).map(({ url }) => url!));
+  }
+
+  private async awaitedFrames(urls: string[]): Promise<string[]> {
+    const held = await Promise.all(urls.map((url) => this.debugHost.awaitsFrame(url)));
+    return urls.filter((_url, i) => held[i]);
   }
 
   /** The reloaded frame while its new document has no app yet; once it has one, or after the wait, the 5 seconds of the restore start */

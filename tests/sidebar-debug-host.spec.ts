@@ -2955,6 +2955,144 @@ describe('SidebarDebugHost', () => {
       expect(consumer.onFrameGone).toHaveBeenCalledTimes(1);
     });
 
+    describe('a frame without a document', () => {
+      let gone: Set<string>;
+      let held: unknown;
+      let questions: string[];
+      const read = (frame?: string) => host.getComponentTreeV2({ cached: false }, frame);
+      const tick = async (ms = 500) => {
+        jest.advanceTimersByTime(ms);
+        await flush();
+      };
+      const urls = async () => (await host.listFrames()).map((frame: { url: string | null }) => frame.url);
+
+      beforeEach(async () => {
+        gone = new Set();
+        held = true;
+        questions = [];
+        probes[CROSS] = { href: CROSS, apps: 1, version: 2 };
+        frameEval((expression, frame) => {
+          if (gone.has(frame)) return new Error('gone');
+          if (expression.includes('__au_frame_probe__')) return probes[frame];
+          if (expression.includes('__au_holds_iframe__')) return questions.push(expression), held;
+          return expression === 'performance.timeOrigin' ? 1 : null;
+        });
+        consumer.onFrameGone = mock();
+        consumer.onFrameTreeChanged = mock();
+        consumer.onSelectedFrameReloaded = mock();
+        host.attach(consumer);
+        await host.selectFrame(CROSS, 'panel');
+      });
+      afterEach(() => {
+        host.detach();
+        delete consumer.onFrameGone;
+        delete consumer.onFrameTreeChanged;
+        delete consumer.onSelectedFrameReloaded;
+      });
+
+      it('stays selected while the top page holds its iframe, with one question for all evals, and is read again when it answers', async () => {
+        gone.add(CROSS);
+        await Promise.all([read(), read(), read()]);
+        expect([questions.length, host.frameURL, await host.awaitsFrame(CROSS)]).toEqual([1, CROSS, true]);
+        await tick();
+        gone.clear();
+        await tick();
+        expect([host.frameURL, await host.awaitsFrame(CROSS)]).toEqual([CROSS, false]);
+        expect(consumer.onFrameTreeChanged.mock.calls).toEqual([[CROSS]]);
+        const asked = questions.length;
+        await tick(20000);
+        expect([questions.length, consumer.onFrameGone.mock.calls.length]).toEqual([asked, 0]);
+      });
+
+      it('tells the reload when the frame answers with another document', async () => {
+        let origin = 1;
+        const answers = evalMock().getMockImplementation();
+        evalMock().mockImplementation((expression: string, a: any, b: any) =>
+          expression === 'performance.timeOrigin' && a?.frameURL === CROSS && !gone.size ? b(origin) : answers(expression, a, b));
+        gone.add(CROSS);
+        await read();
+        origin = 2;
+        gone.clear();
+        await tick();
+        expect(consumer.onSelectedFrameReloaded).toHaveBeenCalledTimes(1);
+      });
+
+      it.each([['holds no such iframe', false], ['cannot tell', new Error('no page')]])('is gone at once when the top page %s', async (_name, answer) => {
+        held = answer;
+        gone.add(CROSS);
+        await read();
+        expect([host.frameURL, consumer.onFrameGone.mock.calls.length]).toEqual([null, 1]);
+        expect(await urls()).toEqual([null, IFRAME]);
+      });
+
+      it('is gone after 20 more tries, and at once when its iframe is removed meanwhile', async () => {
+        gone.add(CROSS);
+        await read();
+        for (let i = 0; i < 19; i++) await tick();
+        expect([host.frameURL, consumer.onFrameGone.mock.calls.length]).toEqual([CROSS, 0]);
+        await tick();
+        expect([host.frameURL, consumer.onFrameGone.mock.calls.length]).toEqual([null, 1]);
+
+        gone.clear();
+        await urls();
+        await host.selectFrame(CROSS, 'panel');
+        gone.add(CROSS);
+        await read();
+        held = false;
+        await tick();
+        expect([host.frameURL, consumer.onFrameGone.mock.calls.length]).toEqual([null, 2]);
+      });
+
+      it('stays in the frame list, also when the list is the first to miss it', async () => {
+        expect(await urls()).toEqual([null, IFRAME, CROSS]);
+        gone.add(CROSS);
+        const frames = await host.listFrames();
+        expect(frames[2]).toEqual({ url: CROSS, label: 'localhost:4174/', title: CROSS, apps: 1, version: 2, inspectable: true });
+        expect(consumer.onFrameGone).not.toHaveBeenCalled();
+        for (let i = 0; i < 20; i++) await tick();
+        expect(consumer.onFrameGone).toHaveBeenCalledTimes(1);
+        expect(await urls()).toEqual([null, IFRAME]);
+      });
+
+      it('that is not the selected one tells only its row, when it answers and when the wait is over', async () => {
+        await host.selectFrame(null, 'panel');
+        await host.readFrames([CROSS]);
+        for (const back of [true, false]) {
+          consumer.onFrameTreeChanged.mockClear();
+          gone.add(CROSS);
+          await read(CROSS);
+          if (back) gone.clear();
+          for (let i = 0; i < 20; i++) await tick();
+          expect(consumer.onFrameTreeChanged.mock.calls).toEqual([[CROSS]]);
+        }
+        expect(consumer.onFrameGone).not.toHaveBeenCalled();
+        expect(await host.awaitsFrame(CROSS)).toBe(false);
+      });
+
+      it.each([['navigates', () => ChromeTest.triggerNavigated()], ['closes', () => host.detach()]])('is not waited for any more when the page %s', async (name, end) => {
+        gone.add(CROSS);
+        await read();
+        if (name === 'navigates') frameEval((expression) => (expression === 'performance.timeOrigin' ? 2 : null));
+        end();
+        evalMock().mockClear();
+        await tick(20000);
+        expect(evalMock().mock.calls.filter((call: unknown[]) => optionsOf(call) || String(call[0]).includes('__au_holds_iframe__'))).toEqual([]);
+        expect(consumer.onFrameGone).not.toHaveBeenCalled();
+      });
+
+      it('is told apart by the current address where the page can read it, else by the address it was loaded with', async () => {
+        gone.add(CROSS);
+        await read();
+        const holds = (...iframes: unknown[]) => new Function('document', `return ${questions[0]}`)({ querySelectorAll: () => iframes });
+        const at = (src: string, href?: string) => ({ src, get contentWindow() {
+          if (href === undefined) throw new Error('cross-origin');
+          return { location: { href } };
+        } });
+        expect([holds(at(CROSS)), holds(at(`${CROSS}#/users`)), holds(at('', CROSS)), holds(at(CROSS, 'about:blank')), holds(at(IFRAME, IFRAME), at(CROSS))]).toEqual(Array(5).fill(true));
+        expect([holds(), holds(at(IFRAME)), holds(at('')), holds(at('about:blank', 'about:blank')), holds(at('', 'about:srcdoc')), holds(at(CROSS, `${CROSS}moved`))]).toEqual(Array(6).fill(false));
+      });
+    });
+
     it('goes back to the top frame on navigation', async () => {
       host.attach(consumer);
       await host.selectFrame(IFRAME, 'panel');
