@@ -45,6 +45,27 @@ function wrapHook() {
   };
 }
 
+// The minifier keeps `const`; `let` behaves the same here and is two bytes shorter. The places come from the parser, so texts stay as they are, and the result is parsed once more
+export function letForConst() {
+  return {
+    name: 'aurelia-devtools:let-for-const',
+    generateBundle(_, bundle) {
+      if (process.argv.includes('--watch')) return;
+      for (const chunk of Object.values(bundle)) {
+        if (chunk.type !== 'chunk') continue;
+        const starts = [];
+        const visit = (node) => {
+          if (node.type === 'VariableDeclaration' && node.kind === 'const') starts.push(node.start);
+          for (const child of Object.values(node)) if (child && typeof child === 'object') visit(child);
+        };
+        visit(this.parse(chunk.code));
+        for (const at of starts.sort((a, b) => b - a)) chunk.code = `${chunk.code.slice(0, at)}let${chunk.code.slice(at + 'const'.length)}`;
+        this.parse(chunk.code);
+      }
+    }
+  };
+}
+
 // The bars (user, 2026-12-20: hook.js 260,000, hook-plugins.js 20,000, prehook.js 4,096; 2026-12-24: hook-agents.js 30,000); watch builds are unminified, so they skip the bars. HOOK_SIZES=1 lists the largest modules
 export function sizeBar(file, max) {
   return {
@@ -77,7 +98,7 @@ export default defineConfig(({ mode }) => {
     // page, so it must not emit import statements or top-level declarations
     // Minified for the release, readable under `bun run start`
     return {
-      plugins: [wrapHook(), sizeBar(`${mode}.js`, pageScript.bar)],
+      plugins: [wrapHook(), letForConst(), sizeBar(`${mode}.js`, pageScript.bar)],
       define,
       build: {
         emptyOutDir: false,
@@ -101,7 +122,7 @@ export default defineConfig(({ mode }) => {
     // MAIN-world content script: a separate IIFE so Rollup cannot move shared
     // code into a chunk that a content script would have to import
     return {
-      plugins: [sizeBar('prehook.js', 4096)],
+      plugins: [letForConst(), sizeBar('prehook.js', 4096)],
       build: {
         emptyOutDir: false,
         sourcemap: false,

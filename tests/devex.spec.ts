@@ -1,7 +1,8 @@
 import { describe, expect, it, spyOn } from 'bun:test';
 import fs from 'fs';
 import path from 'path';
-import { importedFiles, sizeBar } from '../vite.config.mjs';
+import { parseAst } from 'vite';
+import config, { importedFiles, letForConst, sizeBar } from '../vite.config.mjs';
 
 const root = path.join(import.meta.dir, '..');
 const read = (file: string) => (fs.existsSync(path.join(root, file)) ? fs.readFileSync(path.join(root, file), 'utf8').replace(/\r\n/g, '\n') : '');
@@ -80,6 +81,60 @@ describe('build byte headroom', () => {
     expect(result.lines).toEqual([]);
     expect(result.warnings.length).toBe(0);
     expect(result.errors.length).toBe(0);
+  });
+});
+
+describe('shorter spelling of the page scripts', () => {
+  const run = (code: string, watch = false) => {
+    const argv = process.argv;
+    process.argv = watch ? [...argv, '--watch'] : argv.filter((a) => a !== '--watch');
+    const bundle = { 'hook.js': { type: 'chunk', code }, 'hook.css': { type: 'asset', source: 'const a' } };
+    try {
+      (letForConst() as { generateBundle(this: unknown, o: unknown, b: unknown): void }).generateBundle.call({ parse: parseAst }, {}, bundle);
+      return bundle['hook.js'].code;
+    } finally {
+      process.argv = argv;
+    }
+  };
+
+  it('writes let for const in a loop, a nested function and a pattern', () => {
+    expect(run('const a=1,b=2;for(const x of [a])(()=>{const{y}=x;const[z]=y;return z})();')).toBe('let a=1,b=2;for(let x of [a])(()=>{let{y}=x;let[z]=y;return z})();');
+  });
+
+  it('keeps a loop variable of its own for each round', () => {
+    const code = run('const f=[];for(const i of [1,2,3])f.push(()=>i);for(const k in {a:1})f.push(()=>k);');
+    expect(new Function(`${code}return f.map((g)=>g())`)()).toEqual([1, 2, 3, 'a']);
+  });
+
+  it('leaves const in a text, a template, a regular expression, a comment and a property name', () => {
+    const rest = "'const a';`const b ${c.const}`;/const d/;({const:1});/* const e */";
+    expect(run(`const c={};${rest}`)).toBe(`let c={};${rest}`);
+    expect(run('`${(()=>{const q=1;return q})()} const`')).toBe('`${(()=>{let q=1;return q})()} const`');
+  });
+
+  it('finds the place behind characters of more than one byte', () => {
+    expect(run("'→ 😀';const a=1;")).toBe("'→ 😀';let a=1;");
+  });
+
+  it('leaves a script without const and a watch build alone', () => {
+    expect(run('var a=1;let b=a;')).toBe('var a=1;let b=a;');
+    expect(run('const a=1;', true)).toBe('const a=1;');
+  });
+
+  it('stops the build when the result is no script', () => {
+    const parse = (code: string) => {
+      if (code.startsWith('let')) throw new Error('broken');
+      return parseAst(code);
+    };
+    const plugin = letForConst() as { generateBundle(this: unknown, o: unknown, b: unknown): void };
+    expect(() => plugin.generateBundle.call({ parse }, {}, { 'hook.js': { type: 'chunk', code: 'const a=1;' } })).toThrow('broken');
+  });
+
+  it('runs before the bar is checked, in all four builds', async () => {
+    for (const mode of ['hook', 'hook-plugins', 'hook-agents', 'prehook']) {
+      const names = ((await (config as unknown as (env: unknown) => unknown)({ mode, command: 'build' })) as { plugins: { name: string }[] }).plugins.map((p) => p.name);
+      expect(names.slice(-2)).toEqual(['aurelia-devtools:let-for-const', 'aurelia-devtools:size-bar']);
+    }
   });
 });
 
