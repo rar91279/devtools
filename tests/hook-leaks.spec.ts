@@ -245,6 +245,26 @@ describe('hook leak check', () => {
     expect(report(p.leaks.finish(true))).toMatchObject({ leaked: [], kept: [{ name: 'cached-panel', count: 1 }] });
   });
 
+  it('keeps what a cached if of an open dialog holds out of the leaks, and reports it once the dialog is closed', () => {
+    for (const [open, leaked, kept] of [[true, [], ['cached-panel']], [false, ['cached-panel'], []]] as const) {
+      const p = page();
+      const dialog = new Controller({}, { name: 'form-dialog' });
+      dialog.isActive = true;
+      dialog.children = [p.ifAttr];
+      const service = { controllers: [{ controller: dialog }] };
+      const { container, aurelia } = p.deps.records()[0] as any;
+      container.register(Registration.instance(DI.createInterface('IDialogService'), service));
+      Object.assign(aurelia.root.controller, { container, children: [] });
+      p.leaks.start();
+      p.leaks.next();
+      p.hide(p.show(class {}, 'cached-panel'), { keepView: true });
+      if (!open) service.controllers = [];
+      expect(p.leaks.collectGarbage()).toBe(leaked.length);
+      const result = report(p.leaks.finish(true));
+      expect([result.leaked.map((row) => row.name), result.kept.map((row) => row.name)]).toEqual([[...leaked], [...kept]]);
+    }
+  });
+
   it('reports a component that only an if without cache holds when it left something behind, and else keeps it out', () => {
     for (const [Type, leaked, kept] of [[Leaky, ['a-panel'], []], [Tidy, [], ['a-panel']]] as const) {
       const p = page();

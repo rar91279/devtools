@@ -1,7 +1,7 @@
 import type { AppRecord } from './apps';
 import { forEachResourceUse } from './expression';
 import { methodOwner } from './patch';
-import { dialogsOf, v1Views, walkV1Controllers } from './tree';
+import { v1Views, walkV1Controllers, withDialogs } from './tree';
 import type { Patches } from './vm-hooks';
 import { entriesOf, getProto, hasOwn, isArray, isCustomElement, isFunction, levelsOf, ownDesc, ownDescs } from './natives';
 
@@ -9,7 +9,7 @@ type Obj = Record<string, any>;
 
 export const v1Records = (records: AppRecord[]): AppRecord[] => records.filter((record) => record.version === 1 && record.aurelia?.root?.behavior);
 /** Each app root followed by the components its open dialogs show, which are roots of their own */
-export const v1Roots = (records: AppRecord[]): any[] => v1Records(records).flatMap(({ aurelia: { root } }) => [root, ...(dialogsOf(root) ?? [])]);
+export const v1Roots = (records: AppRecord[]): any[] => v1Records(records).flatMap(({ aurelia: { root } }) => withDialogs(root));
 
 // aurelia-dependency-injection keeps a public `_resolvers` Map of StrategyResolver {strategy, state}; services are found by shape, so renamed classes still match
 export const v1Resolvers = (container: any): Map<unknown, any> | undefined => (container?._resolvers instanceof Map ? container._resolvers : undefined);

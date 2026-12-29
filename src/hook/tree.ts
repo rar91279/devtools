@@ -87,6 +87,8 @@ export const dialogsOf = (root: Controller): Controller[] | undefined => {
   return isArray(service?.controllers) ? service.controllers.map((dialog: any) => dialog.controller) : undefined;
 };
 
+export const withDialogs = (root: Controller): Controller[] => [root, ...(dialogsOf(root) ?? [])];
+
 export function* walkControllers(roots: Controller[], seen = new Set<Controller>(), cached = false): Generator<WalkedController> {
   for (let i = 0; i < roots.length; i++) yield* walk(roots[i], null, i, seen, cached);
 }

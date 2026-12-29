@@ -3,7 +3,7 @@ import { v2RootsOf, type AppRecord } from './apps';
 import { listRegistrations, registeredInstance, resolverInstance } from './di';
 import type { PageLog } from './page-console';
 import { methodOwner } from './patch';
-import { controllersIn, v1Children, v1Views, v1WithSlots } from './tree';
+import { controllersIn, v1Children, v1Views, v1WithSlots, withDialogs } from './tree';
 import { componentName, eventAggregatorOf, signalerOf, v1Records, v1Roots, wrapV1RouteViewModels } from './v1';
 import { createPatches, V1_CONTROLLER_HOOKS, V1_ROUTER_HOOKS, type Around } from './vm-hooks';
 import { componentNotFound, errorOf, guarded } from './error-text';
@@ -344,7 +344,7 @@ export function createLeakCheck(deps: LeakCheckDeps) {
       seen.set(controller, reused);
       for (const child of controllersIn(controller)) visit(child, reused && (child.isActive || controller.viewModel?.cache !== false));
     };
-    roots().forEach((root) => visit(root, true));
+    roots().flatMap(withDialogs).forEach((root) => visit(root, true));
     const visitV1 = (controller: Controller): void => {
       if (!controller?.behavior || seen.has(controller)) return;
       seen.set(controller, true);
