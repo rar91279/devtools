@@ -11,6 +11,8 @@ import { pluginHref, pluginOn } from './plugin';
 const leakOn = new URLSearchParams(location.search).has('leak');
 // ?layout adds the route /framed, whose page stands in the slot of a router layout
 const layoutOn = new URLSearchParams(location.search).has('layout');
+// ?slots adds the route /panels: info-panel once with the default content of its slot, once filled
+const slotsOn = new URLSearchParams(location.search).has('slots');
 const collectionsOn = new URLSearchParams(location.search).has('collections');
 const stressRows = (on) => (on ? Array.from({ length: 200 }, (_, i) => i) : []);
 
@@ -99,6 +101,7 @@ export class App {
       ...(collectionsOn ? [{ route: 'collections', name: 'collections', moduleId: PLATFORM.moduleName('pages/collections-page'), title: 'Collections' }] : []),
       // both routes show the same page, so the router keeps it between them
       ...(layoutOn ? ['framed', 'framed-again'].map((route) => ({ route, name: route, moduleId: PLATFORM.moduleName('pages/framed-page'), layoutViewModel: PLATFORM.moduleName('pages/shell-layout'), title: 'Framed' })) : []),
+      ...(slotsOn ? [{ route: 'panels', name: 'panels', moduleId: PLATFORM.moduleName('pages/panels-page'), title: 'Panels' }] : []),
       ...(pluginOn ? [{ route: 'plugin-demo', name: 'plugin-demo', moduleId: PLATFORM.moduleName('pages/plugin-demo'), title: 'Plugins demo' }] : []),
     ]);
     this.router = router;

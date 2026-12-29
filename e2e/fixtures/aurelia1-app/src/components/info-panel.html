@@ -1,0 +1,10 @@
+<template>
+  <require from="./help-text"></require>
+  <div class="info-panel">
+    <b class="info-title">${title}</b>
+    <slot>
+      <button type="button" class="info-more" click.trigger="more()">More</button>
+      <help-text text.bind="hint"></help-text>
+    </slot>
+  </div>
+</template>
