@@ -24,6 +24,8 @@ export interface V1TimelineContext {
   spanNavigation: (kind: string, msg: any) => number | undefined;
   spanLifecycle: (controller: Controller, hook: 'activate' | 'deactivate', start: number) => void;
   eventWrapper: (ownerOf: (binding: object) => Controller | undefined) => Wrapper;
+  /** Notes what the running handler returned, and gives it back */
+  handled: <T>(result: T) => T;
   /** Sets the running custom element for warning rows and returns the one before. */
   swap: (controller: Controller | undefined) => Controller | undefined;
   /** Called on the first navigation row, so the page load row is not pushed after it. */
@@ -101,11 +103,15 @@ export function createV1Timeline(ctx: V1TimelineContext): V1Timeline {
     ctx.pushNavigation(kind, rootedPath(event.instructions), detail, routed, event, duration);
   }
 
-  // Found by shape: the Listener class name is mangled in app bundles; callSource stays unwrapped, so one dispatch gives one row
+  // Found by shape: the Listener class name is mangled in app bundles. One dispatch gives one row, from handleEvent; callSource only has the result
   const patchEvents = (): boolean => {
     const listener = index().find(isV1Listener);
     if (!listener) return false;
-    wrapOnce(getProto(listener), 'handleEvent', ctx.eventWrapper(ownerOf));
+    const proto = getProto(listener);
+    wrapOnce(proto, 'handleEvent', ctx.eventWrapper(ownerOf));
+    wrapOnce(proto, 'callSource', (orig) => function (this: any) {
+      return ctx.handled(orig.apply(this, arguments as any));
+    });
     return true;
   };
 

@@ -2,7 +2,7 @@ import { listen } from './listen';
 import type { ErrorEntry, ErrorSource } from '../shared/types';
 import { siteFromStack } from './message-log';
 import { findAureliaDocsUrl } from '../shared/docs-url';
-import { assign, isString, toText } from './natives';
+import { assign, isObject, isString, toText } from './natives';
 
 export interface ErrorLogDeps {
   now: () => number;
@@ -28,6 +28,7 @@ export function createErrorLog(deps: ErrorLogDeps) {
   const capacity = deps.capacity ?? 200;
   // The same error object can surface as a lifecycle rejection, a navigation error and an unhandled rejection
   const seen = new WeakSet<object>();
+  const returns = new WeakMap<object, Component>();
   let entries: ErrorEntry[] = [];
   let nextId = 0;
   let thrown: [error: unknown, component: Component] | undefined;
@@ -36,7 +37,7 @@ export function createErrorLog(deps: ErrorLogDeps) {
     if (thrown && thrown[0] === error) component = thrown[1];
     thrown = undefined;
     try {
-      if (error && typeof error === 'object') {
+      if (isObject(error)) {
         if (seen.has(error)) return null;
         seen.add(error);
       }
@@ -70,9 +71,13 @@ export function createErrorLog(deps: ErrorLogDeps) {
     threw(error: unknown, component: Component): void {
       if (thrown?.[0] !== error) thrown = [error, component];
     },
+    /** What an event handler returned: a rejection of that promise names the component. Only noted, so the page still reports it; the innermost handler comes first */
+    returned(result: unknown, component: Component): void {
+      if (isObject(result) && !returns.has(result)) returns.set(result, component);
+    },
     listen(win: Pick<Window, 'addEventListener'>): void {
-      listen(win, 'error', (event: any) => void record(event.error ?? event.message, 'error'), { passive: true });
-      listen(win, 'unhandledrejection', (event: any) => void record(event.reason, 'promise'), { passive: true });
+      listen(win, 'error', (event: any) => void record(event.error ?? event.message, 'error'));
+      listen(win, 'unhandledrejection', (event: any) => void record(event.reason, 'promise', returns.get(event.promise)));
     },
     list: (componentId?: string): ErrorEntry[] => (componentId ? entries.filter((e) => e.componentId === componentId) : [...entries]),
     counts(): Record<string, number> {

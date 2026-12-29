@@ -2217,6 +2217,16 @@ describe('timeline recorder: Aurelia 1 event rows', () => {
     expect(s.rows()[0].detail!.target).toBe('button.plus');
   });
 
+  it('hands over what a handler returned with its component, and none for a handler that a timer runs', () => {
+    const s = setupV1Events();
+    s.deps.onReturn = mock();
+    s.timeline.causes(true);
+    s.trigger.handler = () => 'saved';
+    s.trigger.handleEvent(click(s.plus));
+    s.trigger.callSource(click(s.plus));
+    expect((s.deps.onReturn as any).mock.calls).toEqual([['saved', { componentId: 'aui-5', componentName: 'counter' }], ['saved', {}]]);
+  });
+
   it('gives updates the click as cause without a recording', () => {
     const s = setupV1Events();
     s.timeline.causes(true);

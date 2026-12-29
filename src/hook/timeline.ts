@@ -43,6 +43,8 @@ export interface TimelineDeps {
   onError?: (error: unknown, controller: Controller) => void;
   /** What an event handler threw and the component whose template holds it; the error goes on to the page */
   onThrow?: (error: unknown, component: { componentId?: string; componentName?: string }) => void;
+  /** What the call in the template of an event handler returned */
+  onReturn?: (result: unknown, component: { componentId?: string; componentName?: string }) => void;
   /** While on, the lifecycle wrapper reports custom element spans, the event tap triggers and the publish tap navigations to it. */
   profiler?: Pick<Profiler, 'on' | 'enter' | 'leave' | 'fail' | 'event' | 'navigation'>;
   /** While on, activations that return a promise are tracked until they settle. */
@@ -497,6 +499,13 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     return true;
   }
 
+  // the component whose handler runs now; empty in a handler that a timer runs later
+  let handling: ReturnType<typeof componentOf> = {};
+  const handled = <T>(result: T): T => {
+    deps.onReturn?.(result, handling);
+    return result;
+  };
+
   const eventWrapper = (owner: (binding: object) => Controller | undefined) => (orig: (...args: any[]) => any) =>
     function (this: any, event: any) {
       const open = gate.events || profiler?.on;
@@ -522,6 +531,28 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       // an unrecorded handler is no cause level, so a publish inside it keeps its cause for the writes after it
       if (row?.id) causes.run();
       if ((noted ||= !!row?.id)) updateCauses.run();
+      const outerHandling = handling;
+      handling = component;
+      // Aurelia 2 keeps the result of a handler to itself, so for one evaluation the expression is a call of handled with it.
+      // Aurelia reads func before args: the expression is back before the handler starts. A behavior looks itself up by the expression, so only plain calls.
+      const { ast } = this;
+      const plainCall = /^Call/.test(ast?.$kind);
+      const restore = () => {
+        if (plainCall) this.ast = ast;
+      };
+      if (plainCall) {
+        this.ast = {
+          $kind: 'CallFunction',
+          func: {
+            $kind: 'PrimitiveLiteral',
+            get value() {
+              restore();
+              return handled;
+            },
+          },
+          args: [ast],
+        };
+      }
       try {
         return orig.apply(this, arguments as any);
       } catch (error) {
@@ -529,6 +560,8 @@ export function createTimeline(deps: TimelineDeps): Timeline {
         deps.onThrow?.(error, component);
         throw error;
       } finally {
+        restore();
+        handling = outerHandling;
         current = outerOwner;
         if (row?.id) causes.leave(outer);
         if (noted) updateCauses.leave(outerUpdate);
@@ -665,6 +698,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     spanNavigation,
     spanLifecycle,
     eventWrapper,
+    handled,
     swap,
     navigationRow,
   });
