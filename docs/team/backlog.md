@@ -2824,3 +2824,15 @@ The flaky `messaging-panel.spec.ts:68`: no fault of the panel. The log of the ru
 | "Show in Timeline" in the Store still has the title "Show the event nearest to this action" | fixed 2026-12-29 | "Show this action in the Timeline, or the event nearest to it" |
 | A cleared number field (`valueAsNumber`) as the first update reads "NaN → NaN" | open | seen in the first update after Track updates |
 | On Aurelia 1 an agent does not learn which guard stopped a navigation | open | known before; agent job 6 |
+
+### Aurelia 1 layouts, dialogs and the event aggregator, 2026-12-29
+
+Three notes from a real Aurelia 1 app. The faults are fixed; these points stay.
+
+| Finding | State | Note |
+|---|---|---|
+| Components in the default content of an Aurelia 1 `<slot>` are missing from the tree | open | about 55 bytes in `hook.js`; tried and works |
+| The leak check probably reports what an open Aurelia 2 dialog keeps in a cached `if` | open | read in the code only; about 29 bytes |
+| With `view-cache` on a layout the page shown before can be a second row | open | Aurelia keeps its view among the children of the layout |
+| The outline of a layout page that has no elements, or matches no slot of the layout | open | there is nothing to outline |
+| The outline of a component whose nodes stand in the slot of another component | open | it has no box when its own ends left the page; picking it works |

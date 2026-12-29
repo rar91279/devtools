@@ -71,7 +71,7 @@ On Aurelia 2, register it in the component's container before resolving it; a re
 
 .A component's own event aggregator
 image::messaging-child-aggregator.png["Subscribers view: after Channels and Message types, the group service-scope event aggregator lists scope:ping with 1 subscriber"]
-* An empty group explains why, for example "No event aggregator yet. Aurelia creates it the first time the app injects IEventAggregator." or "No signals yet. They appear after the first binding that uses & signal."
+* An empty group explains why, for example "No event aggregator yet. Aurelia creates it the first time the app injects IEventAggregator." (`EventAggregator` on Aurelia 1) or "No signals yet. They appear after the first binding that uses & signal."
 * A channel whose subscribers were all disposed stays in the list, muted, as "0 subscribers, disposed".
 * A `+N` badge means the count is higher than in the previous snapshot.
 Growth on a first visit to a route is normal; only growth on every repeated visit suggests a leak.

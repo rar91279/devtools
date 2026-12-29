@@ -118,6 +118,24 @@ For Aurelia v1 apps, `getComponentTreeV2()` SHALL return a `version: 1` snapshot
 - **WHEN** the existing v1 tree fake (as used by current unit tests) is passed through the adapter
 - **THEN** the result has `version: 1`, one node per v1 component with an `aui-N` id, and the same parent/child structure as `getComponentTree()`
 
+### Requirement: Aurelia 1 router layouts
+The page that an Aurelia 1 route with a layout shows SHALL be a child of the layout component, with everything below it, and SHALL be listed once. Memory, Resources and the leak check SHALL walk it too. A page whose first node the layout moved SHALL stay inspectable and editable while it is attached.
+
+#### Scenario: Layout walk [unit]
+- **WHEN** `buildV1Tree` gets a `router-view` whose slot holds a layout with the view of `home-page` among its children
+- **THEN** the snapshot has `router-view` › `shell-layout` › `home-page` with the components of the page
+
+#### Scenario: Layout route [e2e]
+- **WHEN** the Aurelia 1 fixture opens `/framed?layout`
+- **THEN** the tree lists `framed-page` under `shell-layout`, and the counts of Memory equal those of the tree
+
+### Requirement: Aurelia 1 names of composed classes
+An Aurelia 1 component whose element name is `dynamic-element` SHALL be named after its class in kebab case, in every place that names components. A class name of one or two letters SHALL keep `dynamic-element`.
+
+#### Scenario: Composed class [unit]
+- **WHEN** the classes `EditOrder` and `Ab` are composed without a name of their own
+- **THEN** they are named `edit-order` and `dynamic-element`
+
 ### Requirement: Aurelia 1 template controller rows
 In the Aurelia 1 snapshot a controller whose behavior lifts content (`if`, `else`, `with`, `repeat`, `replaceable`) SHALL be a row of kind `template-controller` named after its attribute, and the components of its views SHALL be its children.
 
@@ -336,6 +354,13 @@ The tree snapshot SHALL list the component of each open dialog of `@aurelia/dial
 #### Scenario: Picker [e2e]
 - **WHEN** the user picks the text inside the open fixture dialog, on either fixture
 - **THEN** the component in the dialog, or the one inside it that owns the text, is selected in the tree
+
+### Requirement: Aurelia 1 dialogs in the other tabs
+On Aurelia 1 Memory, Resources, Validation and the leak check SHALL include the components of open dialogs. A component that a cached `if` in a dialog keeps SHALL count as kept for reuse.
+
+#### Scenario: Counts with a dialog [e2e]
+- **WHEN** the Aurelia 1 fixture has an open dialog with a `user-card` and a `plain-note`
+- **THEN** the counts of Memory equal those of the tree, Resources counts them as rendered and Validation lists the controller of the dialog
 
 ### Requirement: Tree change of a dialog
 Opening and closing a dialog SHALL push a tree change like any other component. A dialog that the app puts into an element outside its own host and not into the body SHALL be listed with the next tree read.

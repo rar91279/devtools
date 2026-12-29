@@ -338,6 +338,17 @@ The Messaging tab SHALL use: "No event aggregator yet. Aurelia creates it the fi
 - **WHEN** an app has no event aggregator and no signaler
 - **THEN** the first and last texts are shown
 
+### Requirement: Event aggregator on Aurelia 1
+On Aurelia 1 the "No event aggregator yet." text SHALL name `EventAggregator`. When the app registered the event aggregator more than once, the hook SHALL use the first entry, as the container does, and SHALL NOT create it when the app has not asked for it.
+
+#### Scenario: Registered twice [unit]
+- **WHEN** the resolver of the event aggregator is a list whose first entry holds an instance
+- **THEN** that instance is used, and with a first entry that holds only the class nothing is found and nothing is created
+
+#### Scenario: Aurelia 1 text [unit]
+- **WHEN** an Aurelia 1 app has no event aggregator
+- **THEN** the text ends in "the first time the app injects EventAggregator."
+
 ### Requirement: Published from
 The message detail SHALL show a section "Published from" after "Payload", listing the stack's frames (none with an event and no app frame), each with a Sources link and an Editor icon (`nav-action`), first app frame first. Without a stack and a cause the section SHALL stay collapsed with one header line, as in the Store: "Published from the Messaging tab", "Published from an AI agent", "Origin not recorded" while the setting is on, or only "Record where they come from" while it is off.
 

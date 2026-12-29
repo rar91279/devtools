@@ -185,6 +185,17 @@ The hook SHALL expose `getComponentType(id)` returning `controller.definition.Ty
 - **WHEN** `getComponentType` is called with an id that is not registered
 - **THEN** it returns `null` and does not throw
 
+### Requirement: Aurelia 1 components without a host element
+On Aurelia 1 the picker and the lookup of the Elements pane SHALL find a component without an element of its own by the nodes it rendered: a containerless one, a routed page and the page of a router layout, also when its nodes stand in the slot of another component.
+
+#### Scenario: v1 component without a host [unit]
+- **WHEN** `v1Places` gets a containerless component, one whose nodes stand in the slot of another component, and a page projected into a layout
+- **THEN** each node of theirs gives that component, and nodes outside give nothing
+
+#### Scenario: v1 pick without a host [e2e]
+- **WHEN** the user picks the text of `plain-note` in an open dialog, or the heading of a page in a layout
+- **THEN** `plain-note` and `framed-page` are selected, and the Elements pane finds the same components
+
 ### Requirement: Aurelia 1 custom elements
 For Aurelia 1 the hook SHALL support highlight and host lookup for every v1 tree row, by the id `getInstanceId(controller)` the v1 tree reports. The host SHALL be `controller.container.element` (for the root, the app host registered when the tree reads it). A containerless element SHALL use a Range over its view's nodes, and `getComponentHost` SHALL return the first element in it. The picker walks up to the first element with `el.au.controller`.
 

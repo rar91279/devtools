@@ -156,6 +156,10 @@ On Aurelia 1 a removed component still in memory SHALL count as kept for reuse w
 - **WHEN** a removed v1 component's view is the cached view of a bound `if`
 - **THEN** it is counted under "Kept for reuse by Aurelia" and not listed as a leak
 
+#### Scenario: Cached if in a layout page or a dialog [unit]
+- **WHEN** that `if` stands in the page of a router layout or in an open dialog
+- **THEN** the component is counted as kept for reuse too
+
 ### Requirement: Weak console log
 "Log to console" on a result row SHALL log a `WeakRef` to each view-model of that name still in memory, never the view-model itself, and SHALL have the title "Logs a weak reference, so the component can still be freed."
 

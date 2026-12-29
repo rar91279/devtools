@@ -44,6 +44,14 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 - **Updates**: the first update after Track updates was turned on also shows the old value, `value in text: 3 → 4`, without running a getter of your app for it. On Aurelia 1 an update of a child names it, `value in counter-badge.count: 0 → 1`. Aurelia 1 and 2.
 
+- **Router layouts**: on Aurelia 1 the page of a route with a layout, and everything on it, is in the component tree, in Memory, Resources and the leak check, and it can be edited. Before, the tree ended at the layout. Aurelia 1.
+
+- **Messaging**: the event aggregator is found when the app registers it more than once, so messages and subscribers show, and navigations appear in the Timeline. Without one the text names `EventAggregator`. Aurelia 1.
+
+- **Dialogs**: the components of an open dialog count in Memory and Resources, Validation finds their controllers, and the leak check no longer reports what a dialog keeps for reuse. A component that Aurelia composes from a class without a name of its own has the name of the class, `edit-order`, instead of `dynamic-element`, unless a minifier shortened it. Aurelia 1.
+
+- **Pick** and the Elements pane find a component without an element of its own, such as a containerless one or the page of a route, also inside a dialog, instead of the component around it. Aurelia 1.
+
 ## [2.0.0-rc.4] - 2026-12-28
 
 Fourth release candidate for 2.0.0. Changes since 2.0.0-rc.3.
