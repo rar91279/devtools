@@ -94,6 +94,7 @@ export class I18nTab implements StatusSource {
   };
   private keysLocales = '';
   private keysRead = 0;
+  private page = 0;
   private usesRead = 0;
 
   private shell: I18nShell | null = null;
@@ -112,9 +113,11 @@ export class I18nTab implements StatusSource {
 
   attaching(): void {
     this.stopNavigation = this.shell?.onPageNavigated(() => {
-      // the new page has no recorder, and a hidden tab reads nothing
+      // the new page has no recorder; the panel reads the tab again when the page answers
       if (this.missing?.recording) this.missing = { ...this.missing, recording: false };
-      if (this.active) void this.load();
+      this.poll(false);
+      this.keysRead++;
+      this.page++;
     }) ?? null;
     if (this.shell?.activeTab === 'i18n' && !this.shell.settingsOpen) this.onTabActive(true);
   }
@@ -274,8 +277,7 @@ export class I18nTab implements StatusSource {
   }
 
   async load(): Promise<void> {
-    if (!(await this.loadKeys())) return;
-    this.apply(await this.debugHost.i18nMissing());
+    if (await this.loadKeys()) await this.readMissing();
   }
 
   /** Reads the catalog with the current filters; an older answer that arrives late is dropped */
@@ -411,6 +413,12 @@ export class I18nTab implements StatusSource {
     return this.error !== null;
   }
 
+  private async readMissing(): Promise<void> {
+    const { page } = this;
+    const answer = await this.debugHost.i18nMissing();
+    if (page === this.page) this.apply(answer);
+  }
+
   private apply(answer: I18nMissingAnswer | HookCallError): void {
     if (this.failed(answer)) return this.poll(false);
     this.missing = answer;
@@ -420,6 +428,6 @@ export class I18nTab implements StatusSource {
   private poll(on: boolean): void {
     if (on === !!this.timer) return;
     if (this.timer) clearInterval(this.timer);
-    this.timer = on ? setInterval(() => void this.debugHost.i18nMissing().then((answer) => this.apply(answer)), POLL_MS) : null;
+    this.timer = on ? setInterval(() => void this.readMissing(), POLL_MS) : null;
   }
 }

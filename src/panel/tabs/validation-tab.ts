@@ -12,7 +12,6 @@ export interface ValidationShell {
   activeTab: string;
   settingsOpen?: boolean;
   validationTab: ValidationTab | null;
-  onPageNavigated(listener: () => void): () => void;
   onTreeChanged(listener: () => void): () => void;
   selectComponent(componentId: string): void;
 }
@@ -59,9 +58,6 @@ export class ValidationTab implements StatusSource {
   attaching(): void {
     if (!this.shell) return;
     this.stops = [
-      this.shell.onPageNavigated(() => {
-        if (this.active) void this.load();
-      }),
       this.shell.onTreeChanged(() => this.onTreeChanged()),
     ];
     if (this.shell.activeTab === 'validation' && !this.shell.settingsOpen) this.onTabActive(true);

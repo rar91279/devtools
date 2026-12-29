@@ -383,6 +383,7 @@ export class TimelineTab {
   private pullAgain = false;
   private timeOrigin: number | undefined;
   private retryAction: (() => void) | null = null;
+  private readonly readAgain = () => void this.catchUp();
   readonly formatNumber = formatNumber;
   readonly typing = new TypingPause((text) => (this.filter = text));
   private stopRows: (() => void) | null = null;
@@ -1047,9 +1048,10 @@ export class TimelineTab {
     const snapshot = await this.debugHost.getTimeline(since);
     this.loading = false;
     if (isHookCallError(snapshot)) {
-      this.fail(couldNot('read the timeline', snapshot.error), () => void this.catchUp());
+      this.fail(couldNot('read the timeline', snapshot.error), this.readAgain);
       return;
     }
+    if (this.retryAction === this.readAgain) this.error = this.retryAction = null;
     const otherDocument = this.timeOrigin !== undefined && snapshot.timeOrigin !== this.timeOrigin;
     this.timeOrigin = snapshot.timeOrigin;
     if (otherDocument) {

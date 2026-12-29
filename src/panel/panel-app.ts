@@ -84,6 +84,8 @@ export interface AppMenuItem {
   facts: string;
 }
 
+/** Reads after a reload, one per detection poll of 2 s, before a page that does not answer counts as such */
+const STALE_TRIES = 5;
 const ALL_APPS = 'Components, Services and Messaging show every app.';
 
 const parseTab = (raw: string): string | undefined => (PANEL_TABS.some((tab) => tab.id === raw) ? raw : undefined);
@@ -552,7 +554,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
 
   protected override onDetected(): void {
     this.fileOnly = false;
-    this.pluginsTab?.onTabActive();
+    if (!this.staleTabs) this.pluginsTab?.onTabActive();
     this.showAvailableTab();
     void this.refreshOptionalTabs();
   }
@@ -567,22 +569,27 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   /** A plugin adds Timeline rows: the Timeline shows its Plugins chip */
   hasTimelinePlugins = false;
   // A reload keeps the detection state at detected, so onDetected does not run for the new page
-  private optionalTabsStale = false;
+  private staleTabs: { tries: number } | null = null;
 
   override async refreshDetectionState(): Promise<void> {
     await super.refreshDetectionState();
-    if (!this.optionalTabsStale || this.status.state !== 'detected') return;
+    if (!this.staleTabs || this.status.state !== 'detected') return;
     await this.refreshOptionalTabs();
   }
 
   /** Plugins, Router, Store, i18n and Validation are listed only when the page has them */
   async refreshOptionalTabs(): Promise<void> {
+    const stale = this.staleTabs;
     const appsRead = this.debugHost.getApps();
     if (this.problems.found === null) void this.readProblems(appsRead);
     const [plugins, apps] = await Promise.all([this.debugHost.getPlugins(), appsRead]);
-    if (!isHookCallError(plugins)) {
-      if (this.optionalTabsStale) void this.profilerTab?.readRecordingEnd();
-      this.optionalTabsStale = false;
+    // These are answers of the page before the reload
+    if (stale !== this.staleTabs) return;
+    const started = !isHookCallError(apps) && apps.length > 0;
+    const waits = !!stale && !started && stale.tries + 1 < STALE_TRIES;
+    if (!isHookCallError(plugins) && !waits) {
+      if (stale) void this.profilerTab?.readRecordingEnd();
+      this.staleTabs = null;
       this.applyPlugins(plugins);
     }
     if (!isHookCallError(apps)) {
@@ -595,6 +602,16 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
       if (this.appScope !== null && apps[this.appScope]?.rootId !== this.scopeRoot) this.showAllApps('The picked app is gone. ');
     }
     this.closeMissingTab();
+    // A page that does not answer shows the error of the tab once, and the tab is read again when it does
+    if (stale && (!this.staleTabs || ++stale.tries === STALE_TRIES)) this.readShownTab();
+  }
+
+  /** The tabs that nothing else reads again after a reload */
+  private readShownTab(): void {
+    this.pluginsTab?.onTabActive();
+    if (!this.visible || this.settingsOpen) return;
+    if (this.activeTab === 'i18n') void this.i18nTab?.refresh();
+    if (this.activeTab === 'validation') void this.validationTab?.refresh();
   }
 
   private applyPlugins(plugins: PluginInfo[]): void {
@@ -783,10 +800,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   override attaching(): void {
     super.attaching();
     this.unsubscribers.push(
-      this.onPageNavigated(() => {
-        this.pluginsTab?.onTabActive();
-        this.optionalTabsStale = true;
-      }),
+      this.onPageNavigated(() => (this.staleTabs = { tries: 0 })),
       this.onPluginsChanged(() => void this.refreshOptionalTabs()),
       this.onErrors((entries) => this.problems.add(entries)),
       this.onTreeChanged(() => this.onTreeChangedForProblems()),

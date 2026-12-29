@@ -1449,12 +1449,12 @@ describe('PanelApp timeline hooks', () => {
     expect(readRecordingEnd).not.toHaveBeenCalled();
     app.onHookEvents([{ kind: 'agents-recorded', seq: 0, t: 0, payload: null }]);
     expect(readRecordingEnd).toHaveBeenCalledTimes(1);
-    app.optionalTabsStale = true;
+    app.staleTabs = { tries: 0 };
     await app.refreshDetectionState();
     await app.refreshDetectionState();
     expect(readRecordingEnd).toHaveBeenCalledTimes(2);
     // the plugins of a slow page come before its detection
-    app.optionalTabsStale = true;
+    app.staleTabs = { tries: 0 };
     await app.refreshOptionalTabs();
     await app.refreshDetectionState();
     expect(readRecordingEnd).toHaveBeenCalledTimes(3);
@@ -1787,6 +1787,83 @@ describe('PanelApp plugins tab', () => {
     debugHost.getApps.mockResolvedValue([{ version: 1, host: 'a', startedAt: 0, router: true, stores: [] }]);
     await app.refreshOptionalTabs();
     expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  describe('the shown tab after a reload', () => {
+    const app2 = { version: 2, host: 'a', startedAt: 0, router: true, stores: ['default'] };
+    const setup = async (tab: string) => {
+      const plugins = [panel, { ...panel, id: 'au:i18n' }, { ...panel, id: 'au:validation' }];
+      const { app, debugHost } = create(plugins);
+      app.attaching();
+      await app.refreshDetectionState();
+      app.visible = true;
+      app.activeTab = tab;
+      const read = mock(async () => {});
+      if (tab === 'plugins') app.pluginsTab = { onTabActive: read, onTabShown: mock() };
+      else app[tab === 'i18n' ? 'i18nTab' : 'validationTab'] = { refresh: read, onTabActive: mock() };
+      const navigate = () => app.pageListeners.forEach((listener: () => void) => listener());
+      return { app, debugHost, plugins, read, navigate };
+    };
+
+    it.each(['plugins', 'i18n', 'validation'])('%s is read once, when the page answers and its app runs', async (tab) => {
+      const { app, debugHost, plugins, read, navigate } = await setup(tab);
+      navigate();
+      expect(read).not.toHaveBeenCalled();
+      debugHost.getPlugins.mockResolvedValue({ error: 'has no execution context' });
+      debugHost.getApps.mockResolvedValue({ error: 'has no execution context' });
+      await app.refreshDetectionState();
+      debugHost.getPlugins.mockResolvedValue([]);
+      debugHost.getApps.mockResolvedValue([]);
+      await app.refreshDetectionState();
+      expect(read).not.toHaveBeenCalled();
+      expect(app.activeTab).toBe(tab);
+      debugHost.getPlugins.mockResolvedValue(plugins);
+      debugHost.getApps.mockResolvedValue([app2]);
+      await app.refreshDetectionState();
+      await app.refreshDetectionState();
+      expect(read).toHaveBeenCalledTimes(1);
+      app.detaching();
+    });
+
+    it('shows the error of a page that never answers after five reads, and reads again when it does', async () => {
+      const { app, debugHost, plugins, read, navigate } = await setup('i18n');
+      navigate();
+      debugHost.getPlugins.mockResolvedValue({ error: 'no answer' });
+      for (let i = 0; i < 4; i++) await app.refreshDetectionState();
+      expect(read).not.toHaveBeenCalled();
+      for (let i = 0; i < 3; i++) await app.refreshDetectionState();
+      expect(read).toHaveBeenCalledTimes(1);
+      debugHost.getPlugins.mockResolvedValue(plugins);
+      await app.refreshDetectionState();
+      expect(read).toHaveBeenCalledTimes(2);
+      app.detaching();
+    });
+
+    it('does not take an answer of the page before the reload', async () => {
+      const { app, debugHost, plugins, read, navigate } = await setup('i18n');
+      let answer = (_plugins: unknown) => {};
+      debugHost.getPlugins.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+      navigate();
+      const old = app.refreshDetectionState();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      navigate();
+      answer(plugins);
+      await old;
+      expect(read).not.toHaveBeenCalled();
+      await app.refreshDetectionState();
+      expect(read).toHaveBeenCalledTimes(1);
+      app.detaching();
+    });
+
+    it.each([['settingsOpen', true], ['visible', false]])('is not read with %s %s', async (field, value) => {
+      const { app, read, navigate } = await setup('i18n');
+      app[field] = value;
+      navigate();
+      await app.refreshDetectionState();
+      expect(app.staleTabs).toBeNull();
+      expect(read).not.toHaveBeenCalled();
+      app.detaching();
+    });
   });
 
   it('reads the optional tabs again when the inspected frame changes', async () => {

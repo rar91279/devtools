@@ -425,4 +425,32 @@ test.describe('Plugins tab in real DevTools', () => {
     await panel.eval(`(document.querySelector('#panel-timeline .record-btn[aria-pressed="true"]').click(), true)`);
     panel.close();
   });
+
+  for (const [version, url] of [[2, `${HOME}?plugins`], [1, 'http://localhost:4175/plugin-demo?plugin']] as const) {
+    test(`i18n and Plugins show no error during and after a reload on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      await expect.poll(() => panel.eval<string[]>(TABS), { timeout: 15000 }).toEqual(expect.arrayContaining(['i18n', 'Plugins']));
+      await panel.eval(`(() => {
+        window.__errors = [];
+        new MutationObserver(() => document.querySelectorAll('#panel-i18n .notice-error, #panel-plugins .notice-error').forEach((n) => window.__errors.push(n.textContent.replace(/\\s+/g, ' ').trim())))
+          .observe(document.body, { childList: true, subtree: true, characterData: true });
+        return true;
+      })()`);
+      const VM = `document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel`;
+      for (const [tab, read] of [['i18n', `${VM}.i18nTab.missing`], ['Plugins', `${VM}.pluginsTab.panels`]]) {
+        await showTab(panel, tab);
+        await expect.poll(() => panel.eval<boolean>(`!!(Array.isArray(${read}) ? ${read}.length : ${read})`)).toBe(true);
+        for (let i = 0; i < 3; i++) {
+          await panel.eval(`(window.__before = ${read}, true)`);
+          await app.reload();
+          await expect.poll(() => panel.eval<boolean>(`${read} !== window.__before`), { timeout: 15000 }).toBe(true);
+        }
+        expect(await panel.eval<string[]>(`window.__errors`)).toEqual([]);
+        expect(await panel.eval<string | null>(`document.querySelector('.panel-bar [role=tab][aria-selected=true]')?.textContent.trim() ?? null`)).toBe(tab);
+      }
+      panel.close();
+    });
+  }
 });

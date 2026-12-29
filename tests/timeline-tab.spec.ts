@@ -498,6 +498,21 @@ describe('timeline-tab page reload', () => {
   });
 });
 
+describe('timeline-tab read errors', () => {
+  it('a good read clears the error of a failed read, and of nothing else', async () => {
+    const { host, tab, stop } = await render();
+    host.getTimeline.mockResolvedValueOnce({ error: 'no execution context' } as any);
+    await tab.catchUp();
+    expect(tab.error).toContain('no execution context');
+    await tab.catchUp();
+    expect(tab.error).toBeNull();
+    (tab as any).fail('Could not stop', () => {});
+    await tab.catchUp();
+    expect(tab.error).toBe('Could not stop');
+    await stop(true);
+  });
+});
+
 describe('timeline-tab reload and record', () => {
   const withReload = (result: boolean) => Object.assign(makeHost(), { reloadAndRecord: mock(async (_cfg: unknown) => result) });
 

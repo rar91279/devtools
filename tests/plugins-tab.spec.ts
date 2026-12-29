@@ -326,4 +326,15 @@ describe('PluginsTab follows a built-in panel', () => {
     expect(shell.pluginsTab!.panels[0].content!.summary).toBe('No dialog is open.');
     await stop(true);
   });
+
+  it('a good read of the open panel clears an old error, also with unchanged rows', async () => {
+    const { host, shell, stop } = await render();
+    host.getPluginPanels.mockResolvedValueOnce({ error: 'has no execution context' } as any);
+    await shell.pluginsTab!.refresh();
+    expect(shell.pluginsTab!.error).toBe('has no execution context');
+    shell.pluginsTab!.select('au:dialog');
+    await settle();
+    expect(shell.pluginsTab!.error).toBeNull();
+    await stop(true);
+  });
 });

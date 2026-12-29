@@ -94,6 +94,7 @@ export class PluginsTab {
     const result = await this.debugHost.getPluginPanels(id);
     const row = !isHookCallError(result) && result.find((panel) => panel.id === id);
     if (!row || read !== this.reads) return;
+    this.error = null;
     // an unchanged panel keeps its rows, and with them the focus
     if (JSON.stringify(row) === JSON.stringify(this.panels.find((panel) => panel.id === id))) return;
     this.panels = this.panels.map((panel) => (panel.id === id ? row : panel));

@@ -24,6 +24,8 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 - **Elements pane**: on Aurelia 1 the line "Showing user-card, the component that contains div.card", with its bindings, is back for an element that stands directly in the template of its component. It was missing since 2.0.0-rc.5.
 
+- **i18n**, **Plugins** and **Validation**: a reload of the page no longer leaves an error such as "The page did not answer." although the page is ready. The open tab is read once the app runs again. A Timeline that records clears such an error with its next good read. Aurelia 1 and 2.
+
 - **Services**: on Aurelia 2 the container of a page that the router shows, or of a component in `au-compose`, is listed when it has registrations of its own. Before, it was missing, also under *Used by* and in the event aggregators of Messaging.
 
 - *Editor* reads the scripts of the page once more for a class without a source map, no longer at each click. A reload or a new script allows one more look. Aurelia 1 and 2.

@@ -59,7 +59,7 @@ async function settle() {
 
 async function render(host = makeHost(), activeTab = 'validation') {
   let treeListener = () => {};
-  const shell = { activeTab, settingsOpen: false, validationTab: null as ValidationTab | null, onPageNavigated: () => () => {}, onTreeChanged: (fn: () => void) => ((treeListener = fn), () => {}), selectComponent: mock((_id: string) => {}) };
+  const shell = { activeTab, settingsOpen: false, validationTab: null as ValidationTab | null, onTreeChanged: (fn: () => void) => ((treeListener = fn), () => {}), selectComponent: mock((_id: string) => {}) };
   const fixture = createFixture(
     '<au-compose component.bind="tab" model.bind="shell"></au-compose>',
     class { tab = TabElement; shell = shell; },
