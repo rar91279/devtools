@@ -81,7 +81,7 @@ describe('split-pane view model', () => {
 
     pane.resize(640, 800);
     pane.onKeydown(key('End'));
-    expect(localStorage.getItem('au-devtools.split.components.h')).toBe('0.7');
+    expect(localStorage.getItem('au-devtools.split.components.h')).toBe('0.88');
 
     pane.resize(1000, 600);
     expect(pane.valueNow).toBe(20);
@@ -152,6 +152,51 @@ describe('split-pane view model', () => {
     pane.stackedStart = '60';
     pane.binding();
     expect(pane.splitStyle).toBe('--split-start: 60px');
+  });
+
+  const lowPane = (minStart: number | string, minEnd: number | string = 240, height = 246) => {
+    const pane = createPane(299, height);
+    pane.minStart = minStart;
+    pane.minEnd = minEnd;
+    return pane;
+  };
+
+  it('Low and narrow: a stacked pane asks for at most 96px of height', () => {
+    const pane = lowPane('220');
+    expect(pane.startSize).toBe(98);
+    expect([pane.valueMin, pane.valueNow, pane.valueMax]).toEqual([39, 40, 61]);
+    pane.onKeydown(key('End'));
+    expect(pane.startSize).toBe(150);
+    pane.onKeydown(key('ArrowDown'));
+    expect(pane.startSize).toBe(150);
+  });
+
+  it('Home when stacked: gives 96px, and side by side still the least width', () => {
+    const pane = lowPane('220');
+    pane.onKeydown(key('Home'));
+    expect(pane.startSize).toBe(96);
+    pane.resize(1000, 246);
+    pane.onKeydown(key('Home'));
+    expect(pane.startSize).toBe(220);
+    pane.onKeydown(key('End'));
+    expect(pane.startSize).toBe(760);
+  });
+
+  it('Small panes: least sizes below 96px stay when stacked', () => {
+    const pane = lowPane('60', '80', 300);
+    pane.onKeydown(key('Home'));
+    expect(pane.startSize).toBe(60);
+    pane.onKeydown(key('End'));
+    expect(pane.startSize).toBe(220);
+  });
+
+  it('keeps a stored stacked size that does not fit and uses it again when it does', () => {
+    localStorage.setItem('au-devtools.split.components.h', '0.8');
+    const pane = lowPane('220');
+    expect(pane.startSize).toBe(150);
+    expect(localStorage.getItem('au-devtools.split.components.h')).toBe('0.8');
+    pane.resize(299, 600);
+    expect(pane.startSize).toBe(480);
   });
 
   it('ignores invalid stored ratios', () => {

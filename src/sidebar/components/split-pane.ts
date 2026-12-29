@@ -4,6 +4,7 @@ import { readPref, splitPrefKey, writePref } from '../preferences';
 export type SplitOrientation = 'vertical' | 'horizontal';
 
 const STACK_BELOW_PX = 720;
+const STACKED_LEAST_PX = 96;
 const STEP_PX = 16;
 const SHIFT_STEP_PX = 64;
 const DEFAULT_STACKED_RATIO = 0.4;
@@ -70,11 +71,12 @@ export class SplitPane {
   }
 
   get minNow(): number {
-    return this.orientation === 'horizontal' && this.stackedStart ? Math.min(this.minStart, Number(this.stackedStart)) : this.minStart;
+    const least = this.least(this.minStart);
+    return this.orientation === 'horizontal' && this.stackedStart ? Math.min(least, Number(this.stackedStart)) : least;
   }
 
   get maxStart(): number {
-    return Math.max(this.minNow, this.size - this.minEnd);
+    return Math.max(this.minNow, this.size - this.least(this.minEnd));
   }
 
   get startSize(): number {
@@ -144,6 +146,10 @@ export class SplitPane {
   private store(ratio: number | undefined): void {
     this.ratios[this.orientation] = ratio;
     writePref(splitPrefKey(this.storageKey, this.orientation === 'vertical' ? 'v' : 'h'), String(ratio ?? ''));
+  }
+
+  private least(px: number): number {
+    return this.orientation === 'horizontal' ? Math.min(px, STACKED_LEAST_PX) : px;
   }
 
   private clamp(px: number): number {

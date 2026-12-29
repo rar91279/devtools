@@ -36,6 +36,8 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 - **Open in editor** finds the class again after a reload of a page that a Vite dev server serves. Before, it could say "Could not find this code in the page's scripts" at every click until the next reload; now it reads the scripts of the page once more first. The class file for agents is found the same way. Aurelia 1 and 2.
 
+- **Low, narrow panel**: when a tab shows its list above the detail, both can be made as low as 96 px, so the detail of a message no longer stays 26 px high. Before, the least width of the list also counted as its least height. Aurelia 1 and 2.
+
 - **Reactivity**: below its rows the section names the fields that Aurelia does not observe, "Not observed: note, stressOn", and a click on a name says why and what to do. Before, only a component without rows listed them. A field that only the view writes (`from-view`) is no longer underlined once Reactivity has loaded. Aurelia 1 and 2.
 
 - **Problems** says what it leaves out: while the Timeline does not record and no warning is listed, "Aurelia warnings appear here while the Timeline records." stands below the list, with a button to the Timeline. Before, only the *Warnings* view said so. Aurelia 1 and 2.
