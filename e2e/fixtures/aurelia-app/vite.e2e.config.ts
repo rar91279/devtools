@@ -19,7 +19,11 @@ function noEditor(): Plugin {
   };
 }
 
+// The Aurelia plugin puts these in the place of the plain names only as it serves a file. Found that late, Vite bundles them
+// again and reloads the page, and a page that misses the reload on a first start stays empty
+const DEVELOPMENT = ['aurelia', ...['dialog', 'fetch-client', 'i18n', 'kernel', 'metadata', 'router', 'runtime-html', 'state', 'validation', 'validation-html'].map((name) => `@aurelia/${name}`)].map((name) => `${name}/development`);
+
 export default defineConfig((env) => {
   const config = base(env);
-  return { ...config, plugins: [noEditor(), ...(config.plugins ?? [])] };
+  return { ...config, plugins: [noEditor(), ...(config.plugins ?? [])], optimizeDeps: { include: DEVELOPMENT } };
 });
