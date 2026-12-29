@@ -616,3 +616,48 @@ As in round 99.
 - The Editor button on a Vite page with your own editor, and with the wrong port in JetBrains.
 - Alt+Enter in the Store and `Navigate` in the Router in an app of your own.
 - The open points of round 99 above.
+
+## Next: round 101
+
+The user asked on 2026-12-29 for a round from the open rows of the backlog. The rows were picked from "Round 98" to "Aurelia 1 layouts, dialogs and the event aggregator" in `backlog.md`; each row there has the details.
+
+Built in groups, as in round 100: a checkpoint after each group (unit tests, lint, build, byte bars, `openspec validate`, a review of the group's commits), no browser tests before the end, one QA at the end.
+
+Room at the start: `hook.js` 259,924 of 260,000, `hook-plugins.js` 19,995 of 20,000, `hook-agents.js` 29,987 of 30,000, `prehook.js` 3,714 of 4,096. No bar is raised, so item 1 decides how many of the others fit.
+
+### Build order
+
+**Group 1, room and agent answers.** Checkpoint after 4.
+
+- **1. Room in the hook.** `hook-room-101`, M. Merge repeated code with the same behaviour in all three scripts. Aim: 1,000 bytes in `hook.js`, 400 in `hook-plugins.js`, 200 in `hook-agents.js`.
+- **2. Timeline rows for agents are cut.** `agent-rows-cut`, S. One large message no longer makes an equally large answer; 20,000 characters, as `aurelia_read` `messages`.
+- **3. Copy hides before the cut.** `copy-hides-before-cut`, S. Messaging *Copy as JSON* over 1 MB hides objects under a matching key too.
+- **4. A row text that tells rows apart.** `item-text-tells-apart`, S. The same text behind every row of a repeat is left out.
+
+**Group 2, Aurelia 1.** Checkpoint after 7.
+
+- **5. Default content of a slot.** `v1-slot-default-content`, S. Its components are in the tree.
+- **6. One page in a cached layout.** `v1-view-cache-layout`, S. With `view-cache` on a layout the page shown before is no second row.
+- **7. The guard has a name.** `v1-guard-named`, M. An agent learns which guard stopped a navigation, as on Aurelia 2.
+
+**Group 3, updates, causes and links.** Checkpoint after 11.
+
+- **8. No made-up old value.** `no-made-up-old-value`, S. "NaN → NaN" in Updates and "(gone) → x" in the Performance track show the new value only.
+- **9. One name for a dispatch.** `one-name-for-dispatch`, S. Profiler, Updates and the Performance track write `click → dispatch increment` as the Timeline does.
+- **10. A rejected handler names its component.** `rejected-handler-component`, S. Also when an async event handler fails later.
+- **11. Links keep page and frame.** `links-keep-page-and-frame`, M. A link or a highlight never selects a component of another page load or another frame.
+
+**Group 4, leak check and Validation.** Checkpoint after 13.
+
+- **12. No false leak.** `no-false-leak`, S. An open Aurelia 2 dialog in a cached `if`, and the check right after a Profiler recording stops.
+- **13. The value of an observable property.** `validation-observable-value`, S. Without running a getter of the app.
+
+**Group 5, panel.** Checkpoint after 16.
+
+- **14. The Vite editor, once and after a reload.** `vite-editor-one-source`, M. One place for its rules; Editor finds the code after a reload.
+- **15. Messaging detail in a low, narrow panel.** `messaging-detail-height`, S.
+- **16. Frozen lists.** `frozen-lists`, S. An item of a frozen array offers no *Edit value* and *Delete*, a frozen object no *Add property*.
+
+### Not taken
+
+Rows that wait for the user (a new dependency for a fixture, `CLAUDE.md`, `.gitattributes`, a manifest permission for Vite on another address, a watch that comes back on an unobserved field), rows with "no fix planned", and wishes nobody checked.
