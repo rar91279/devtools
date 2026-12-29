@@ -105,6 +105,20 @@ describe('v1Places', () => {
     const place = v1Places([layout]);
     expect([place(title) === layout, place(section) === page]).toEqual([true, true]);
   });
+
+  it('gives what stands in the slot of a cached layout to the page that is shown, not to the one before', () => {
+    const [title, section] = ['p', 'section'].map((tag) => document.createElement(tag));
+    document.createElement('div').append(title, section);
+    const page = (name: string, isBound: boolean) => {
+      const own = component(name, [document.createTextNode(''), document.createTextNode('')], { isBound });
+      return Object.assign(own.view, { controller: own });
+    };
+    const [before, shown] = [page('home-page', false), page('user-page', true)];
+    const layout = component('layout', [title, section], { children: [before, shown] });
+    (section as any).auAssignedSlot = { ownerView: layout.view };
+    const place = v1Places([layout]);
+    expect([componentName(place(title)), componentName(place(section))]).toEqual(['layout', 'user-page']);
+  });
 });
 
 describe('wrapV1RouteViewModels', () => {

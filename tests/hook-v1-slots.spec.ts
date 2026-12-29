@@ -150,6 +150,50 @@ describe('default content of an Aurelia 1 slot', () => {
     });
   });
 
+  // aurelia-templating-router: a layout view from the cache of view-cache keeps its earlier pages among its children, unbound; the router adds the new page as the last one
+  describe('pages that a cached layout keeps', () => {
+    let into: Fake[], pages: Fake[], layout: Fake, root: Fake;
+    const page = (name: string, isBound: boolean, binding: Fake) => {
+      const own = element(name, Object.assign(view([element('user-card', view(), [{ binding }])]), { isBound }));
+      own.view.controller = own;
+      return Object.assign(own, { isBound });
+    };
+    beforeEach(() => {
+      into = [{}, {}, {}];
+      pages = [page('home-page', false, into[0]), page('home-page', false, into[1]), page('user-page', true, into[2])];
+      layout = element('shell-layout');
+      layout.view.controller = layout;
+      layout.view.children = pages.map((own) => own.view);
+      root = app({ ...element('router-view'), view: null, container: { viewSlot: { children: [layout.view] } } });
+    });
+    const below = (...names: string[]) => [['app', [['router-view', [['shell-layout', names.map((name) => [name, [['user-card', []]]])]]]]]];
+
+    it('are no rows; only the page that is shown is', () => {
+      expect(treeOf(root)).toEqual(below('user-page'));
+    });
+
+    it('keep the page that is not bound yet, or stands in a cached if with its layout', () => {
+      Object.assign(pages[2], { isBound: false }).view.isBound = false;
+      expect(treeOf(root)).toEqual(below('user-page'));
+    });
+
+    it('do not hide pages of views without isBound', () => {
+      for (const own of pages) delete own.view.isBound;
+      expect(treeOf(root)).toEqual(below('home-page', 'home-page', 'user-page'));
+    });
+
+    it('own no bindings, and Memory and Resources leave them out', () => {
+      expect(into.map((binding) => componentName(v1BindingOwners([root]).get(binding)))).toEqual(['', '', 'user-page']);
+      expect(createV1BindingOwners().index([root])).toHaveLength(1);
+      expect(createMemory({ records: () => [recordOf(root)], win: window as any }).getMemoryCounts()).toMatchObject({ componentNames: { app: 1, 'router-view': 1, 'shell-layout': 1, 'user-page': 1, 'user-card': 1 } });
+      const { behavior } = pages[2].view.controllers[0];
+      for (const own of pages) Object.assign(own.view.controllers[0], { behavior: Object.assign(behavior, { target: class {} }) });
+      const list = createResources({ getAppRecords: () => [recordOf(root, { elements: { 'user-card': behavior }, attributes: {}, valueConverters: {}, bindingBehaviors: {} })], getInstanceId: getId }).listResources();
+      if ('error' in list) throw new Error(list.error);
+      expect(list.rows.find(({ name }) => name === 'user-card')!.rendered).toBe(1);
+    });
+  });
+
   it('does not cut the outline of an if whose view goes on after the slot', () => {
     const box = document.createElement('div');
     box.innerHTML = '<p></p><i></i><b></b>';

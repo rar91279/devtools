@@ -350,7 +350,7 @@ export function createLeakCheck(deps: LeakCheckDeps) {
       seen.set(controller, true);
       // a bound if keeps its hidden view while cache is on
       const cached = controller.isBound && controller.behavior.liftsContent ? controller.viewModel?.view : null;
-      for (const view of [...v1Views(controller), ...v1WithSlots(cached, controller)]) {
+      for (const view of [...v1Views(controller, true), ...v1WithSlots(cached, controller)]) {
         for (const child of v1Children(view, controller)) visitV1(child);
       }
     };

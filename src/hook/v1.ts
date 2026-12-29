@@ -310,8 +310,8 @@ export function v1Places(roots: any[]): (node: any) => any {
   return (node) => {
     const place = places.get(node);
     const layout = node.auAssignedSlot?.ownerView;
-    // what stands in a slot belongs to the page, not to the layout around it; only a routed view is a direct child of the layout's view
-    return place && place.view !== layout ? place : (layout?.children.find((view: any) => view.controller)?.controller ?? place);
+    // what stands in a slot belongs to the page, not to the layout around it; a routed view is a direct child of the layout's view, the shown one the last
+    return place && place.view !== layout ? place : (layout?.children.at(-1)?.controller ?? place);
   };
 }
 

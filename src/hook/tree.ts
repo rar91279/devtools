@@ -306,8 +306,9 @@ export function buildTree(roots: Controller[], getId: (c: Controller) => string,
 export const v1WithSlots = (view: any, owner: Controller): any[] =>
   isArray(view?.controllers) ? [view, ...valuesOf<any>((v1Children(view, owner) === view.controllers && view.slots) || {}).flatMap((slot) => v1WithSlots(!slot.destinationSlots && slot.contentView, owner))] : [];
 
-// aurelia-templating: a controller's own view plus the views in the ViewSlot of its element container (if, repeat, router-view, compose)
-export const v1Views = (c: Controller): any[] => [c.view, c.view?.children, c.container?.viewSlot?.children].flat().flatMap((view) => v1WithSlots(view, c));
+/** aurelia-templating: a controller's own view plus the views in the ViewSlot of its element container (if, repeat, router-view, compose).
+    A layout with view-cache keeps its earlier pages among the children of its view, unbound and before the one it shows; only `held` brings them in */
+export const v1Views = (c: Controller, held = false): any[] => [c.view, c.view?.children?.filter((view: any, i: number, all: any[]) => held || view.isBound !== false || !all[i + 1]), c.container?.viewSlot?.children].flat().flatMap((view) => v1WithSlots(view, c));
 
 /** The controllers a view brings in: the component of a routed or composed view, else those of its template */
 export const v1Children = (view: any, owner: Controller): Controller[] => (view.controller && view.controller !== owner ? [view.controller] : view.controllers);

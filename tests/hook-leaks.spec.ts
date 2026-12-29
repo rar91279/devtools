@@ -639,6 +639,21 @@ describe('hook leak check on Aurelia 1', () => {
     }
   });
 
+  it('counts the page that a cached layout still holds from before as kept, not as leaked', () => {
+    const p = v1Page();
+    p.leaks.start();
+    p.leaks.next();
+    const card = p.show(class {}, 'user-card');
+    p.hide(card);
+    const pageView = (isBound: boolean, controllers: unknown[]) => {
+      const view: any = { isBound, bindings: [], controllers };
+      view.controller = { behavior: { elementName: 'home-page' }, isBound, viewModel: {}, view };
+      return view;
+    };
+    (p.root.view as any).children = [pageView(false, [card]), pageView(true, [])];
+    expect(report(p.leaks.finish(true))).toMatchObject({ leaked: [], kept: [{ name: 'user-card', count: 1 }] });
+  });
+
   it('counts the default content of a slot in a cached if as kept, and reports it once the slot dropped it', () => {
     const kept = (inSlot: boolean) => {
       const p = v1Page();
