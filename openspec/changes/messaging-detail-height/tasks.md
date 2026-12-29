@@ -10,8 +10,8 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] each tab with a split at 299 x 400 px and at 1,280 x 800 px; screenshots only if a picture of the guide changes.
-- [ ] 2.2 [e2e] write the measured heights of `.services-options` at 299 x 400 px and 299 x 500 px, by default and at End, into Results.
+- [x] 2.1 [e2e] each tab with a split at 299 x 400 px and at 1,280 x 800 px; screenshots only if a picture of the guide changes.
+- [x] 2.2 [e2e] write the measured heights of `.services-options` at 299 x 400 px and 299 x 500 px, by default and at End, into Results.
 
 ## Results
 
@@ -45,3 +45,10 @@ Bytes: no hook byte. `hook.js` 259,881 (119 left), `hook-plugins.js` 19,951 (49)
 E2E, added and not run: "Low and narrow: at 299 x 400 px ..." in `messaging-panel.spec.ts`. The split is the same component on Aurelia 1, so it runs on one fixture. "Low and narrow: at 299 px a service row shows ..." in `services.spec.ts` measures the service list at 299 x 400 px and 299 x 500 px and writes the heights into the report as annotations.
 
 The guide needed no change: it names no least size.
+
+QA, height of `.services-options`, measured in Chrome, the same on Windows and Linux:
+
+| Panel | By default | At End |
+|---|---|---|
+| 299 x 400 px | 114 px | 124 px |
+| 299 x 500 px | 114 px | 221 px |

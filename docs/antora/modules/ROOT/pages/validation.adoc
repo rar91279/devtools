@@ -33,7 +33,7 @@ On Aurelia 1 the Trigger comes from the binding behavior (`& validateOnChange` r
 * *Rules*: per property, each rule by its message key with its sequence ("1. required"), its tag and "when" for a rule with a condition (a `when` that returns false skips the rule silently).
 * *Errors*: Property, Message and Value for each failed result, with the same *Elements* icon when the property's field has an element.
 Value is a short preview of what the property holds now, so an empty text reads `""`.
-It is empty where only a getter of your app could tell, because the tab never runs one.
+It is empty where only a getter of your app could tell, because the tab runs none for it.
 A value under a key that matches xref:settings.adoc#hide[Hide values of keys matching] reads `[hidden]`. The rule stands in *Rules*.
 
 == Fields no controller sees

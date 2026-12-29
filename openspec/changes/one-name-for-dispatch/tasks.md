@@ -11,7 +11,7 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] both fixtures: the click on a dispatching button has one name in Profiler, Updates and Timeline.
+- [x] 2.1 [e2e] both fixtures: the click on a dispatching button has one name in Profiler, Updates and Timeline.
 
 ## Results
 

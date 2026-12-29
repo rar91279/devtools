@@ -11,7 +11,7 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] Aurelia 1 fixture: the way of the e2e scenario, and Pick on an element of the page.
+- [x] 2.1 [e2e] Aurelia 1 fixture: the way of the e2e scenario, and Pick on an element of the page.
 
 ## Results
 

@@ -12,7 +12,7 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] Aurelia 1 fixture: `/invoices` redirects to `/orders`: Router tab and agent row name the guard. Aurelia 2: the words are unchanged.
+- [x] 2.1 [e2e] Aurelia 1 fixture: `/invoices` redirects to `/orders`: Router tab and agent row name the guard. Aurelia 2: the words are unchanged.
 
 ## Results
 

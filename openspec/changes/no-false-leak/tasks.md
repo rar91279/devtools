@@ -11,7 +11,7 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] both fixtures: a planted leak is found after a recording; without one, ten checks right after a recording in the Linux container, before and after; write both numbers down.
+- [x] 2.1 [e2e] both fixtures: a planted leak is found after a recording; without one, ten checks right after a recording in the Linux container, before and after; write both numbers down.
 
 ## Results
 
@@ -31,3 +31,14 @@ Built:
 Bytes: `hook.js` 259,720 (+24, planned +29; 280 left), `hook-plugins.js` 19,994, `hook-agents.js` 29,953, `prehook.js` 3,702.
 
 E2E, written and not run: "finds the leaky panel right after a Profiler recording" for both fixtures. The specs still press *Start again* once when a check names something that nothing holds, so a green run does not show a false report. Each time they now leave the annotation "confirmed once" with the names; count those for task 2.1, in "waits at Check for a Profiler recording that began during the check".
+
+QA, in the Linux container:
+
+| Check right after a recording | False report |
+|---|---|
+| before, source of `945471d0` | 29 of 30 |
+| after | 1 of 30 |
+
+So the step stays. With 5,000 components and a planted leak the check takes 1.9 s on Aurelia 2 and 1.4 s on Aurelia 1, before 0.6 s on both. The cached `if` of an open Aurelia 2 dialog: before "1 removed component is still in memory", now under *Kept for reuse by Aurelia*. The planted leak is found right after a recording on both fixtures.
+
+With the page slowed down 4 times on Windows, 1 of 100 checks of an inspected route component still named one that nothing holds after *Start again*, with two browsers at once; none of 60 with one browser.

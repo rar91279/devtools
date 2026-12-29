@@ -11,7 +11,7 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] an agent reads `rows` after a message of 1 MB, on both fixtures: the answer is below 60,000 characters.
+- [x] 2.1 [e2e] an agent reads `rows` after a message of 1 MB, on both fixtures: the answer is below 60,000 characters.
 
 ## Results
 
@@ -31,3 +31,5 @@ Verify first:
 
 - `truncated` stands on the row too; it fitted. A row whose payload is left out has it without a `payload`.
 - An older `hook.js` hands no mask over; then nothing is cut, as before.
+
+QA: `rows` after a message of 1.2 MB has 20,364 characters on Aurelia 2 and 20,361 on Aurelia 1, and says `truncated`.

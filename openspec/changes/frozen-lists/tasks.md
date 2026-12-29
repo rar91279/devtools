@@ -12,7 +12,7 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] both fixtures: the frozen array of the order form in the panel and in the Elements pane.
+- [x] 2.1 [e2e] both fixtures: the frozen array of the order form in the panel and in the Elements pane.
 
 ## Results
 

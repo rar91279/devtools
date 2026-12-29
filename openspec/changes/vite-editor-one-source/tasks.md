@@ -12,7 +12,7 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] the dev server specs with the stub, on Windows and ten times in the Linux container.
+- [x] 2.1 [e2e] the dev server specs with the stub, on Windows and ten times in the Linux container.
 
 ## Results
 
@@ -29,3 +29,5 @@ Built: `editorInUse`, `missingSetting` and `sendToVite` in `src/shared/editor-li
 Bytes: none in the hook. `hook.js` 259,881, `hook-plugins.js` 19,951, `hook-agents.js` 29,953, `prehook.js` 3,702.
 
 E2E, changed and not run: `dev-server-editor-devtools.spec.ts` reloads once. No real dev server was asked to open a file.
+
+QA: ten runs in the Linux container passed without a failure, with the stub.

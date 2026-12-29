@@ -12,7 +12,7 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] both fixtures with an iframe: record, reload only the iframe, follow the links of old and new records in Store, Messaging, Profiler and Timeline.
+- [x] 2.1 [e2e] both fixtures with an iframe: record, reload only the iframe, follow the links of old and new records in Store, Messaging, Profiler and Timeline.
 
 ## Results
 

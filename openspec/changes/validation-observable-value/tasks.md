@@ -11,7 +11,7 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] both fixtures: the e2e scenario.
+- [x] 2.1 [e2e] both fixtures: the e2e scenario.
 
 ## Results
 
@@ -33,3 +33,5 @@ Bytes: `hook.js` 259,881 (+161, planned +186; 119 left), `hook-plugins.js` 19,95
 E2E, changed and not run: "lists the error of a field the user leaves empty ... also of an @observable field" in `plugins-devtools.spec.ts`, and "v1 fixture plugins" in `aurelia1-devtools.spec.ts`. Rebuild both fixtures first.
 
 The Validation page needed no change: it names only a getter of the app as the limit.
+
+QA: the value is shown on both fixtures and read without a getter. The tab itself still runs a getter that is an own property of a view-model when it looks for controllers; that is older and stands in the backlog, "Found by the QA of round 101".

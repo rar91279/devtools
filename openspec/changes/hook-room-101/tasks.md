@@ -12,7 +12,7 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] the whole suite on both fixtures; a page with the hook of rc.4 and the new panel, and the other way round.
+- [x] 2.1 [e2e] the whole suite on both fixtures; a page with the hook of rc.4 and the new panel, and the other way round.
 
 ## Results
 
@@ -47,3 +47,5 @@ Bytes, each step on top of the one before:
 - `prehook.ts` is unchanged. `prehook.js` has 3,702 bytes, 12 less, because it shares a module of the hook that uses a new name.
 - 1.6: no e2e spec is new, because nothing is visible. No docs changed, because no module moved.
 - The 91 `hook-*` unit files pass (1,979), lint and build are green.
+
+QA: the suite passes on Windows and Linux. With the hook of rc.4 under the new panel, and the new hook under the panel of rc.4, eleven tabs open on both fixtures without an error; checked in the Linux container.

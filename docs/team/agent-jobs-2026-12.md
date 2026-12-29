@@ -55,6 +55,18 @@ Aurelia 2 solves 10 of 10, Aurelia 1 9 of 10 (job 6: the guard of the closed rou
 | Aurelia 1 | 697 | 1,385 | 633 | 873 | 340 | 2,213 | 1,231 | 808 | 585 | 603 |
 | Aurelia 1, client | 1,175 | 2,091 | 1,155 | 1,416 | 544 | 3,475 | 2,177 | 1,728 | 661 | 1,076 |
 
+## Round 101
+
+Both versions solve 10 of 10; job 6 on Aurelia 1 now names the guard. Measured on 2026-12-29 as in round 97: characters of the answers, `agent-jobs` and then the same calls through chrome-devtools-mcp 1.17.0. No call failed. No model runs.
+
+| Job | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Calls, Aurelia 2 / 1 | 2 / 2 | 3 / 3 | 2 / 3 | 4 / 4 | 1 / 2 | 3 / 2 | 3 / 3 | 2 / 2 | 3 / 3 | 1 / 1 |
+| Aurelia 2 | 670 | 1,941 | 844 | 824 | 1,037 | 3,930 | 1,325 | 1,022 | 585 | 632 |
+| Aurelia 2, client | 1,148 | 2,642 | 1,465 | 1,357 | 1,382 | 7,007 | 2,015 | 1,681 | 661 | 1,113 |
+| Aurelia 1 | 698 | 1,402 | 633 | 868 | 317 | 1,010 | 1,649 | 813 | 585 | 620 |
+| Aurelia 1, client | 1,176 | 2,092 | 1,155 | 1,414 | 557 | 1,520 | 2,703 | 1,537 | 661 | 1,101 |
+
 ## After the QA fixes
 
 Measured again on 2026-12-25 with the built extension: Aurelia 2 solves 10 of 10. Job 9 takes 3 calls and 585 characters, job 6 takes 3 calls and 3,930 characters instead of 9,639. Aurelia 1 stays at 9 of 10. The model runs were not repeated, and the real client was not measured again. The rest of this page is the state before those fixes.

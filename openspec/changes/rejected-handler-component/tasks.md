@@ -12,7 +12,7 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] both fixtures: an async button that fails after 50 ms; Problems and Timeline name its component; the page logs its own error as without DevTools.
+- [x] 2.1 [e2e] both fixtures: an async button that fails after 50 ms; Problems and Timeline name its component; the page logs its own error as without DevTools.
 
 ## Results
 

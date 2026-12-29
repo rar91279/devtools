@@ -11,7 +11,7 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] both fixtures: copy a payload over 1 MB with an object under `token`; the clipboard has `[hidden]`.
+- [x] 2.1 [e2e] both fixtures: copy a payload over 1 MB with an object under `token`; the clipboard has `[hidden]`.
 
 ## Results
 

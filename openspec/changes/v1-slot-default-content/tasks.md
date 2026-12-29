@@ -11,7 +11,7 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] Aurelia 1 fixture: tree, Memory and picking an element inside the default content.
+- [x] 2.1 [e2e] Aurelia 1 fixture: tree, Memory and picking an element inside the default content.
 
 ## Results
 
@@ -36,3 +36,5 @@ Not in the design: a `<slot>` that stands as content in another component (`dest
 
 - Fixture: `/panels?slots` of the Aurelia 1 fixture, without a change of the lock file.
 - The new e2e file `aurelia1-slots-hook.spec.ts` is written, not run.
+
+QA: `/panels?slots` did not open, because its two components were not in the bundle of the fixture; fixed there. Tree, Memory, picking, selecting and the outline are right.

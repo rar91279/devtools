@@ -623,6 +623,8 @@ The user asked on 2026-12-29 for a round from the open rows of the backlog. The 
 
 Built in groups, as in round 100: a checkpoint after each group (unit tests, lint, build, byte bars, `openspec validate`, a review of the group's commits), no browser tests before the end, one QA at the end.
 
+Status 2026-12-29: all 16 items are built and tested, and the QA passed. A page for a slot of the Aurelia 1 fixture did not open and three tests were unsteady; that is fixed. Three smaller findings, all older than the round, stand in the backlog, "Found by the QA of round 101".
+
 Room at the start: `hook.js` 259,924 of 260,000, `hook-plugins.js` 19,995 of 20,000, `hook-agents.js` 29,987 of 30,000, `prehook.js` 3,714 of 4,096. No bar is raised, so item 1 decides how many of the others fit.
 
 ### Build order

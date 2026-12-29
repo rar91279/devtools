@@ -10,7 +10,7 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] both fixtures: the texts of the user cards are still there.
+- [x] 2.1 [e2e] both fixtures: the texts of the user cards are still there.
 
 ## Results
 
