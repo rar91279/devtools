@@ -78,7 +78,7 @@ Rules:
 +--------------------------------------------+
 ```
 
-Stacked, no pane of any tab asks for more than 96px of height: the least sizes of a split are widths, and each counts as at most 96px of height.
+Stacked, every pane can be made as low as 96px: the least sizes of a split are widths, and each counts as at most 96px of height. A split may still open higher: Services opens its two lists with 240px while no size is stored and the detail keeps its 96px.
 
 ### 2.3 Other tabs (same shell, same split)
 
