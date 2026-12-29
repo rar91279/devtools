@@ -92,6 +92,32 @@ test.describe('Problems tab in real DevTools', () => {
       panel.close();
     });
 
+    test(`${label}: an async click handler that fails later names the component in Problems and in the Timeline, and the page still reports it`, async () => {
+      const { app, panel } = await open(url);
+      await panel.eval(`(${VM}.activeTab = 'timeline', true)`);
+      const record = `document.querySelector('#panel-timeline .record-btn[aria-pressed="false"]')`;
+      await expect.poll(() => panel.eval<boolean>(`!!${record}`)).toBe(true);
+      await panel.eval(`(${record}.click(), true)`);
+      await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline().recording)).toBe(true);
+      await app.evaluate(() => {
+        const v1 = document.querySelector('[aurelia-app]') as any ?? document.body;
+        const viewModel = v1.aurelia?.root.viewModel ?? (document.querySelector('app') as any).$au['au:resource:custom-element'].viewModel;
+        viewModel.throwError = async () => {
+          await new Promise((resolve) => setTimeout(resolve, 50));
+          throw new Error('Fixture late failure');
+        };
+      });
+      const reported = app.waitForEvent('pageerror', (error) => error.message.includes('Fixture late failure'));
+      await app.locator('button.throw-btn').click();
+      await reported;
+      const row = `document.querySelector('#panel-timeline .timeline-row.layer-errors')?.getAttribute('aria-label') ?? ''`;
+      await expect.poll(() => panel.eval<string>(row)).toMatch(/Fixture late failure.*, app$/);
+      await expect.poll(async () => (await panel.eval<string[]>(TABS)).at(-1), { timeout: 15000 }).toBe('Problems');
+      await panel.eval(`(document.getElementById('tab-problems').click(), true)`);
+      await expect.poll(() => panel.eval<string[]>(LABELS)).toContainEqual(expect.stringMatching(/^Unhandled promise rejection, .*Fixture late failure.*, app(, |$)/));
+      panel.close();
+    });
+
     test(`${label}: below a list without a warning the tab says that Aurelia warnings need the Timeline, until it records`, async () => {
       const { app, panel } = await open(url);
       await fail(app);
