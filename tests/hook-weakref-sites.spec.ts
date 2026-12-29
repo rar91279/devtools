@@ -37,6 +37,8 @@ const ALLOWED: Array<[site: string, reason: string]> = [
   ['updates.ts:alive', 'a written value, for its preview and to compare the old with the new'],
   ['install.ts:install', 'finalizer cleanup: drops the id of a collected controller'],
   ['install.ts:getStoredController', 'the one guarded controller path: held-out ids return before it'],
+  ['leaks.ts:install', 'an Aurelia 1 view factory, not a component: the one taking a view back, compared with those already kept'],
+  ['leaks.ts:reachable', 'an Aurelia 1 view factory, not a component: the views waiting in its cache'],
   ['leaks.ts:reasonsOf', "the check's own records: the removed host, compared with the selected element"],
   ['leaks.ts:candidates', "the check's own records: is the removed controller still in memory"],
   ['leaks.ts:candidates', "the check's own records: is the removed view-model still in memory"],
