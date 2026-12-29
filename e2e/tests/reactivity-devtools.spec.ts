@@ -165,7 +165,7 @@ test.describe('Reactivity section in real DevTools', () => {
     await expect.poll(() => panel.eval<boolean>(`!!${ROW('hint')}`), { timeout: 10000 }).toBe(true);
     await panel.eval(OPEN_ROW('hint'));
     const steps = () => panel.eval<[number, string][]>(STEPS('hint', 'to')).then((list) => list.map(([, text]) => text));
-    await expect.poll(steps).toEqual(['<i class="info-hint"> text', expect.stringContaining('help-text.text')]);
+    await expect.poll(steps).toEqual(['<i class="info-hint"> text toView', expect.stringContaining('help-text.text')]);
     for (const section of ['internals', 'template']) {
       const header = `document.querySelector('#panel-components inspector-view [data-section="${section}"]')`;
       await expect.poll(() => panel.eval<boolean>(`!!${header}`)).toBe(true);
