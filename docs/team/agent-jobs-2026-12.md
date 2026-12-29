@@ -67,6 +67,18 @@ Both versions solve 10 of 10; job 6 on Aurelia 1 now names the guard. Measured o
 | Aurelia 1 | 698 | 1,402 | 633 | 868 | 317 | 1,010 | 1,649 | 813 | 585 | 620 |
 | Aurelia 1, client | 1,176 | 2,092 | 1,155 | 1,414 | 557 | 1,520 | 2,703 | 1,537 | 661 | 1,101 |
 
+## Round 102
+
+Both versions solve 10 of 10 with the same number of calls. Measured on 2026-12-29 as in round 101. No call failed. No model runs.
+
+| Job | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Calls, Aurelia 2 / 1 | 2 / 2 | 3 / 3 | 2 / 3 | 4 / 4 | 1 / 2 | 3 / 2 | 3 / 3 | 2 / 2 | 3 / 3 | 1 / 1 |
+| Aurelia 2 | 670 | 1,941 | 844 | 820 | 1,037 | 3,921 | 1,325 | 977 | 585 | 647 |
+| Aurelia 2, client | 1,148 | 2,647 | 1,465 | 1,359 | 1,382 | 6,986 | 2,015 | 1,865 | 661 | 1,140 |
+| Aurelia 1 | 698 | 1,401 | 633 | 859 | 335 | 1,023 | 1,649 | 912 | 585 | 635 |
+| Aurelia 1, client | 1,176 | 2,092 | 1,155 | 1,406 | 557 | 1,516 | 2,703 | 1,703 | 661 | 1,128 |
+
 ## After the QA fixes
 
 Measured again on 2026-12-25 with the built extension: Aurelia 2 solves 10 of 10. Job 9 takes 3 calls and 585 characters, job 6 takes 3 calls and 3,930 characters instead of 9,639. Aurelia 1 stays at 9 of 10. The model runs were not repeated, and the real client was not measured again. The rest of this page is the state before those fixes.

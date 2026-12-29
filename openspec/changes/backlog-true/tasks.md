@@ -7,7 +7,7 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 Ten closed rows, picked by QA, are really done at HEAD.
+- [x] 2.1 Ten closed rows, picked by QA, are really done at HEAD.
 
 ## Results
 

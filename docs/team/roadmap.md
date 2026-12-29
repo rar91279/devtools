@@ -670,6 +670,8 @@ The user asked on 2026-12-29 for the next round and chose all six groups of the 
 
 Built in groups, as in round 101: a checkpoint after each group (unit tests, lint, build, byte bars, `openspec validate`, a review of the group's commits), no browser tests before the end, one QA at the end.
 
+Status 2026-12-29: all items are built and tested, but the QA did not pass. Two are not done: the leak check still lists the cached layout of an Aurelia 1 page (item 4), and quick reloads of an iframe can still count as its removal (item 3). They stand in the backlog, "Found by the QA of round 102".
+
 Room at the start: `hook.js` 259,971 of 260,000, `hook-plugins.js` 19,977 of 20,000, `hook-agents.js` 29,953 of 30,000, `prehook.js` 3,702 of 4,096. No bar is raised, so item 1 decides how many of the others fit. If not all fit, they count in this order: 4, 6, 2, 3, 5, 7, 8, 11, 12.
 
 ### Build order

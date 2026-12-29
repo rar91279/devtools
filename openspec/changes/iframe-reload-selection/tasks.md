@@ -10,7 +10,7 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] On `frames.html` and `frames-v1.html`: select a component in the iframe, reload only the iframe: the same component is selected again. Reload it while picking: Pick is off.
+- [x] 2.1 [e2e] On `frames.html` and `frames-v1.html`: select a component in the iframe, reload only the iframe: the same component is selected again. Reload it while picking: Pick is off.
 
 ## Results
 

@@ -10,7 +10,7 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] Aurelia 1 fixture: a page that refuses to leave: the Router tab and the agent's row name it. Aurelia 2: the words are unchanged.
+- [x] 2.1 [e2e] Aurelia 1 fixture: a page that refuses to leave: the Router tab and the agent's row name it. Aurelia 2: the words are unchanged.
 
 ## Results
 

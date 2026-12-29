@@ -10,9 +10,9 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] Aurelia 1 fixture: a component with a bound text in the default content of its slot: Template lists it and Reactivity has it under Goes to.
+- [x] 2.1 [e2e] Aurelia 1 fixture: a component with a bound text in the default content of its slot: Template lists it and Reactivity has it under Goes to.
 
-- [ ] 2.2 [e2e] Elements pane on the Aurelia 1 fixture: the note names the bindings of `.info-more` and `.info-hint`, and is there for `.info-panel`, which stands directly in the template.
+- [x] 2.2 [e2e] Elements pane on the Aurelia 1 fixture: the note names the bindings of `.info-more` and `.info-hint`, and is there for `.info-panel`, which stands directly in the template.
 
 ## Results
 

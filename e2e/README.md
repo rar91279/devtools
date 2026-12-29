@@ -48,7 +48,7 @@ Skipped unless the switch is set. They print their numbers; "bar" is what the sp
 |---|---|---|---|---|
 | `HOOK_MEASURE=1` | `hook-size` | hook install time and page heap, tree read and inspect on 1,000 and 5,000 components, `tr` cost, Data flow, recording cost and Reload and record | prints only (the byte bars in the same spec always run) | up to 10 min per test |
 | `RELOAD_REPEAT=<n>`, `PROFILE_REPEAT=<n>`, `EXCLUDE_RULES=<n>` | `hook-size` | repeat counts and exclude rules for the `HOOK_MEASURE` runs | | |
-| `HOOK_FILE=<path>` | `hook-size` | the hook.js checked against the byte bar (default `dist/build/hook.js`) | 260,000 bytes | seconds |
+| `HOOK_FILE=<path>` | `hook-size` | the hook.js checked against the byte bar (default `dist/build/hook.js`; the tests in real DevTools always load `dist/`) | 260,000 bytes | seconds |
 | `MEASURE=1` | `child-event-aggregators`, `dev-server-editor`, `open-in-editor`, `profiler-own-update-time`, `profiler-requests-on-track`, `update-highlighting` | snapshot read and recording cost, editor locator steps, Open in editor, Profiler recording cost, update flash cost | prints only | 30 s to 1 min each |
 | `RELIABILITY_MEASURE=1` | `reliability-measure` | detection time, panel, pane and hook CPU per idle minute, heap growth | detection 1,000 ms, panel 300, pane 100, hook 50 ms per minute, heap 2 MB | `IDLE_MINUTES` (5) + 3 min |
 | `IDLE_MINUTES=<n>` | `reliability-measure` | idle minutes for `RELIABILITY_MEASURE` | | |

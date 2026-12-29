@@ -10,7 +10,7 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] With the real client: 200 long warnings (the hook keeps no more), `rows` answers with at most the limit and `truncated`.
+- [x] 2.1 [e2e] With the real client: 200 long warnings (the hook keeps no more), `rows` answers with at most the limit and `truncated`.
 
 ## Results
 

@@ -10,7 +10,7 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] Aurelia 1 fixture: a redirect route to the page with the guard: the row of History names the guard.
+- [x] 2.1 [e2e] Aurelia 1 fixture: a redirect route to the page with the guard: the row of History names the guard.
 
 ## Results
 

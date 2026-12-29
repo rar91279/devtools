@@ -10,7 +10,7 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] Aurelia 2 fixture: *Sources* on a `@computed` getter that no template reads opens the getter.
+- [x] 2.1 [e2e] Aurelia 2 fixture: *Sources* on a `@computed` getter that no template reads opens the getter.
 
 ## Results
 

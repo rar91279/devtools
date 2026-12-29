@@ -10,7 +10,7 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] Each of the six ten times, alone and beside the other files of its shard, also with `SLOW=4`; on Linux in the container for the five seen there.
+- [x] 2.1 [e2e] Each of the six ten times, alone and beside the other files of its shard, also with `SLOW=4`; on Linux in the container for the five seen there.
 - [ ] 2.2 [e2e] The whole suite once without a retry that passes.
 
 ## Results

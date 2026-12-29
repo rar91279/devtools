@@ -11,7 +11,7 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] With the real client on both fixtures: a slow click names the component the Profiler names; `forms` gives the value of a wrong field and hides one that matches.
+- [x] 2.1 [e2e] With the real client on both fixtures: a slow click names the component the Profiler names; `forms` gives the value of a wrong field and hides one that matches.
 
 ## Results
 

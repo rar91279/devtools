@@ -11,7 +11,7 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] The whole browser suite runs against the built scripts, on both fixtures.
+- [x] 2.1 [e2e] The whole browser suite runs against the built scripts, on both fixtures.
 
 ## Results
 

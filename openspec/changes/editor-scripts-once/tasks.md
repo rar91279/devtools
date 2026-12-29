@@ -10,7 +10,7 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] The Vite page after a reload: one click finds the file, with the stub of the round 101 spec. No real editor.
+- [x] 2.1 [e2e] The Vite page after a reload: one click finds the file, with the stub of the round 101 spec. No real editor.
 
 ## Results
 
