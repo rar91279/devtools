@@ -58,6 +58,34 @@ describe('hook property paths', () => {
       expect(paths.setPropertyPath('aui-1', ['frozen', 'a'], 2)).toEqual(refused);
     });
 
+    it('changes a value of a sealed object, a sealed array and one that only cannot grow', () => {
+      const vm = { sealed: Object.seal({ a: 1 }), list: Object.seal(['a', 'b']), closed: Object.preventExtensions({ a: 1 }) };
+      const { paths } = setup(vm);
+      expect(paths.setPropertyPath('aui-1', ['sealed', 'a'], 2)).toEqual({ ok: true });
+      expect(paths.setPropertyPath('aui-1', ['list', 0], 'x')).toEqual({ ok: true });
+      expect(paths.setPropertyPath('aui-1', ['closed', 'a'], 2)).toEqual({ ok: true });
+      expect(vm).toEqual({ sealed: { a: 2 }, list: ['x', 'b'], closed: { a: 2 } });
+    });
+
+    it('adds and deletes nothing in a sealed or frozen value, and leaves its items as they are', () => {
+      for (const close of [Object.seal, Object.freeze]) {
+        const vm = { data: close({ a: 1 }), list: close(['a', 'b', 'c']) };
+        const { paths } = setup(vm);
+        const refused = { error: 'This value cannot be changed here' };
+        expect(paths.deletePropertyEntry('aui-1', ['data', 'a'])).toEqual(refused);
+        expect(paths.deletePropertyEntry('aui-1', ['list', 0])).toEqual(refused);
+        expect(paths.addPropertyEntry('aui-1', ['data'], 'b', 2)).toEqual(refused);
+        expect(paths.addPropertyEntry('aui-1', ['list'], null, 'd')).toEqual(refused);
+        expect(vm).toEqual({ data: { a: 1 }, list: ['a', 'b', 'c'] });
+      }
+    });
+
+    it('deletes a field of an object that only cannot grow', () => {
+      const vm = { closed: Object.preventExtensions({ a: 1, b: 2 }) };
+      expect(setup(vm).paths.deletePropertyEntry('aui-1', ['closed', 'a'])).toEqual({ ok: true });
+      expect(vm.closed).toEqual({ b: 2 } as any);
+    });
+
     it('answers a detached component', () => {
       const { paths } = setup(null);
       expect(paths.setPropertyPath('aui-1', ['a', 'b'], 1)).toEqual({ error: 'This component is no longer on the page.' });
@@ -171,21 +199,31 @@ describe('hook property paths', () => {
       expect([...roleCounts.values()]).toEqual([1, 2, 3]);
     });
 
-    it('refuses a plain step into a Map or Set, an edited key or Set item and a frozen Map', () => {
+    it('refuses a plain step into a Map or Set, and an edited key or Set item', () => {
       const lookup = new Map([['a', 1]]);
       const items = new Set(['x']);
-      const frozen = Object.freeze(new Map([['a', 1]]));
-      const { paths, show } = entries({ lookup, items, frozen });
+      const { paths, show } = entries({ lookup, items });
       show(1, lookup, 'a');
       show(2, items, 'x');
-      show(3, frozen, 'a');
       const refused = { error: 'This value cannot be changed here' };
       expect(paths.setPropertyPath('aui-1', ['lookup', 'a'], 2)).toEqual(refused);
       expect(paths.setPropertyPath('aui-1', ['items', 0], 2)).toEqual(refused);
       expect(paths.setPropertyPath('aui-1', ['lookup', { entry: 0, id: 1 }, 'key'], 'b')).toEqual(refused);
       expect(paths.setPropertyPath('aui-1', ['items', { entry: 0, id: 2 }], 'y')).toEqual(refused);
-      expect(paths.setPropertyPath('aui-1', ['frozen', { entry: 0, id: 3 }, 'value'], 2)).toEqual(refused);
       expect(paths.deletePropertyEntry('aui-1', ['lookup', 'a'])).toEqual(refused);
+    });
+
+    it('changes a frozen Map and a frozen Set, which can still change', () => {
+      const lookup = Object.freeze(new Map([['a', 1], ['b', 2]]));
+      const items = Object.freeze(new Set(['x']));
+      const { paths, show } = entries({ lookup, items });
+      show(1, lookup, 'a');
+      show(2, lookup, 'b');
+      expect(paths.setPropertyPath('aui-1', ['lookup', { entry: 0, id: 1 }, 'value'], 5)).toEqual({ ok: true });
+      expect(paths.deletePropertyEntry('aui-1', ['lookup', { entry: 1, id: 2 }])).toEqual({ ok: true });
+      expect(paths.addPropertyEntry('aui-1', ['lookup'], 'c', 3)).toEqual({ ok: true });
+      expect(paths.addPropertyEntry('aui-1', ['items'], null, 'y')).toEqual({ ok: true });
+      expect([[...lookup], [...items]]).toEqual([[['a', 5], ['c', 3]], ['x', 'y']] as any);
     });
 
     it('edits inside an object value of a Map entry and of a Set item', () => {

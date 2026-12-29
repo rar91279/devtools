@@ -49,7 +49,7 @@ export function createPropertyPaths({ getController, setPropertyById, resolveEnt
     return shown && shown.owner === collection && collection.has(shown.key) ? shown : null;
   }
 
-  function run(componentId: string, path: ConsolePathSegment[], depth: number, change: (target: any) => SetPropertyResult, leaf = false): SetPropertyResult {
+  function run(componentId: string, path: ConsolePathSegment[], depth: number, change: (target: any) => SetPropertyResult, refuses: (target: object) => boolean = Object.isFrozen, leaf = false): SetPropertyResult {
     return ownWrite(() => {
       const viewModel = getController(componentId)?.viewModel;
       if (!viewModel) return DETACHED;
@@ -71,7 +71,7 @@ export function createPropertyPaths({ getController, setPropertyById, resolveEnt
       }
       if (leaf) return change(target);
       if (!isObject(target)) return missing(path);
-      if (!Object.isExtensible(target instanceof MapEntry ? target.map : target)) return REFUSED;
+      if (!isCollection(target) && refuses(target)) return REFUSED;
       return change(target);
     });
   }
@@ -104,7 +104,7 @@ export function createPropertyPaths({ getController, setPropertyById, resolveEnt
       else if (String(key) in target) return { error: `A property named ${String(key)} already exists` };
       else target[String(key)] = value;
       return OK;
-    });
+    }, (target) => !Object.isExtensible(target));
   }
 
   function deletePropertyEntry(componentId: string, path: ConsolePathSegment[]): SetPropertyResult {
@@ -123,7 +123,7 @@ export function createPropertyPaths({ getController, setPropertyById, resolveEnt
       if (isArray(parent)) parent.splice(Number(key), 1);
       else delete parent[key];
       return OK;
-    });
+    }, Object.isSealed);
   }
 
   function setDatePath(componentId: string, path: ConsolePathSegment[], time: number): SetPropertyResult {
@@ -133,7 +133,7 @@ export function createPropertyPaths({ getController, setPropertyById, resolveEnt
       if (builtinKind(current) !== 'Date') return NOT_DATE;
       next = dateLike(current, time);
       return OK;
-    }, true);
+    }, undefined, true);
     return next ? setPropertyPath(componentId, path, next) : read;
   }
 
